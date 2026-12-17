@@ -1,0 +1,94 @@
+{
+ "commerce": {
+  "components": {
+   "study.notes": {
+    "input": 498015,
+    "output": 530376,
+    "uncached_usd": 0.33989025
+   },
+   "study.exam.write": {
+    "input": 29448487,
+    "output": 40479482,
+    "uncached_usd": 24.65701405
+   },
+   "taught-base": {
+    "input": 18938076,
+    "output": 12540684,
+    "uncached_usd": 9.111053400000001,
+    "episodes": 1400,
+    "kept": 536
+   },
+   "taught-long": {
+    "input": 121960298,
+    "output": 11573504,
+    "uncached_usd": 24.0807967,
+    "episodes": 988,
+    "kept": 412
+   },
+   "study-recite2": {
+    "steps": 381,
+    "tokens": 58519215,
+    "uncached_usd": 43.88941125
+   },
+   "study-recite2-long": {
+    "steps": 540,
+    "tokens": 60899202,
+    "uncached_usd": 45.6744015
+   }
+  },
+  "sha256": {
+   "runs/study/commerce/calls.jsonl": "fabf0be8d607898701dd8aa61c5739dfe89ac89f9226ad676c01fe17e6c09f7a",
+   "runs/study/commerce/taught-base.jsonl": "767586ac43289c3857190745fa9766d7d337ffe198e262a064fa4d652378fa3c",
+   "runs/study/commerce/taught-long.jsonl": "1b15d1895a523015e4f52aef8188baa5a5b9e1a5180da170fb054c8081731635",
+   "runs/train/study-recite2/commerce/metrics.jsonl": "04feb58c88a1d0f9842029f18a1f771196056565acd7da4eb78389732a3241f3",
+   "runs/train/study-recite2-long/commerce/metrics.jsonl": "bce70e5a83d9396f5ef303cf7b116441c135f1ca2b925bc4aff56c8cc9a16f04"
+  },
+  "logged_list_usd": 147.75256715
+ },
+ "openbot": {
+  "components": {
+   "study.notes": {
+    "input": 1433113,
+    "output": 1133098,
+    "uncached_usd": 0.78151595
+   },
+   "study.exam.write": {
+    "input": 37660207,
+    "output": 38924483,
+    "uncached_usd": 25.111272550000002
+   },
+   "taught-base": {
+    "input": 19306069,
+    "output": 13623760,
+    "uncached_usd": 9.70779035,
+    "episodes": 1402,
+    "kept": 534
+   },
+   "taught-long": {
+    "input": 135835319,
+    "output": 13717446,
+    "uncached_usd": 27.234020849999997,
+    "episodes": 994,
+    "kept": 419
+   },
+   "study-recite": {
+    "steps": 861,
+    "tokens": 118828875,
+    "uncached_usd": 89.12165625
+   },
+   "study-recite-ob-long": {
+    "steps": 769,
+    "tokens": 86821719,
+    "uncached_usd": 65.11628925
+   }
+  },
+  "sha256": {
+   "runs/study/openbot/calls.jsonl": "87b7e66ea234c0cea5b7fa0f6c6d0c895bd5b6dd3d744f6a153a058fb0138ec4",
+   "runs/study/openbot/taught-base.jsonl": "c3e3538734df36951b669a3536c90f8999f66fce2b43b7c6832053a1f04a6839",
+   "runs/study/openbot/taught-long.jsonl": "0c8cec4c3814bf145d44fb44537e888cf7499204e342fc18100d4858d91ec786",
+   "runs/train/study-recite/openbot/metrics.jsonl": "2fda2bf29acb297fe81a4e6dcd44b6ece0195fdbd65835442e5c0cd750bef8bc",
+   "runs/train/study-recite-ob-long/openbot/metrics.jsonl": "518cd56a9920ae3fa722e385a00f81cf3c082593e443bd578e4e0a14876bd355"
+  },
+  "logged_list_usd": 217.0725452
+ }
+}

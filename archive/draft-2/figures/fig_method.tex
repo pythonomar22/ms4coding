@@ -1,0 +1,67 @@
+% Rebuild with scripts/figures.py.
+\begingroup
+\definecolor{ink}{HTML}{203749}
+\definecolor{sea}{HTML}{006F91}
+\definecolor{clay}{HTML}{A9480A}
+\definecolor{pine}{HTML}{087461}
+\definecolor{dim}{HTML}{4E6370}
+\definecolor{rule}{HTML}{8299A5}
+\definecolor{grid}{HTML}{C9D6DB}
+\definecolor{wash}{HTML}{D2EBF3}
+\definecolor{sand}{HTML}{F9E5D2}
+\definecolor{mist}{HTML}{E5EBF0}
+\begin{tikzpicture}[x=1pt,y=1pt,line join=round,line cap=round,inner sep=0pt,outer sep=0pt]
+\useasboundingbox (0,0) rectangle (484.00,119.00);
+\node[anchor=west,text=ink,rotate=0,font={\sffamily\fontsize{8.7}{10.2}\selectfont\bfseries}] at (1.00,112.00) {Training examples};
+\draw[fill=white,draw=rule,line width=0.8pt,solid] (150.00,108.20) rectangle (162.00,116.20);
+\node[anchor=west,text=ink,rotate=0,font={\sffamily\fontsize{8.0}{9.5}\selectfont}] at (167.00,112.00) {Context};
+\draw[fill=sea,draw=sea,line width=0.8pt,solid] (247.00,108.20) rectangle (259.00,116.20);
+\node[anchor=west,text=ink,rotate=0,font={\sffamily\fontsize{8.0}{9.5}\selectfont}] at (264.00,112.00) {Supervised tokens};
+\draw[fill=white,draw=clay,line width=0.8pt,dashed] (374.00,108.20) rectangle (386.00,116.20);
+\node[anchor=west,text=ink,rotate=0,font={\sffamily\fontsize{8.0}{9.5}\selectfont}] at (391.00,112.00) {Omitted after grading};
+\draw[draw=grid,line width=0.65pt,solid] (1.00,102.00) -- (483.00,102.00);
+\node[anchor=west,text=sea,rotate=0,font={\sffamily\fontsize{9.2}{10.7}\selectfont\bfseries}] at (1.00,88.00) {1};
+\node[anchor=west,text=ink,rotate=0,font={\sffamily\fontsize{8.2}{9.7}\selectfont\bfseries}] at (14.00,88.00) {Closed book};
+\node[anchor=west,text=ink,rotate=0,font={\sffamily\fontsize{8.2}{9.7}\selectfont\bfseries}] at (14.00,65.00) {With tools};
+\draw[fill=white,draw=rule,line width=0.75pt,solid] (117.00,79.00) rectangle (179.00,97.00);
+\node[anchor=center,text=ink,rotate=0,font={\sffamily\fontsize{8.15}{9.65}\selectfont}] at (148.00,88.00) {Question};
+\draw[fill=sea,draw=sea,line width=0.75pt,solid] (182.00,79.00) rectangle (269.00,97.00);
+\node[anchor=center,text=white,rotate=0,font={\sffamily\fontsize{8.15}{9.65}\selectfont}] at (225.50,88.00) {Source locations};
+\draw[fill=sea,draw=sea,line width=0.75pt,solid] (272.00,79.00) rectangle (344.00,97.00);
+\node[anchor=center,text=white,rotate=0,font={\sffamily\fontsize{8.15}{9.65}\selectfont}] at (308.00,88.00) {Facts};
+\draw[fill=sea,draw=sea,line width=0.75pt,solid] (347.00,79.00) rectangle (483.00,97.00);
+\node[anchor=center,text=white,rotate=0,font={\sffamily\fontsize{8.15}{9.65}\selectfont}] at (415.00,88.00) {Checked solution};
+\draw[fill=white,draw=rule,line width=0.75pt,solid] (117.00,56.00) rectangle (179.00,74.00);
+\node[anchor=center,text=ink,rotate=0,font={\sffamily\fontsize{8.15}{9.65}\selectfont}] at (148.00,65.00) {Question};
+\draw[fill=sea,draw=sea,line width=0.75pt,solid] (182.00,56.00) rectangle (269.00,74.00);
+\node[anchor=center,text=white,rotate=0,font={\sffamily\fontsize{8.15}{9.65}\selectfont}] at (225.50,65.00) {First reads};
+\draw[fill=white,draw=rule,line width=0.75pt,solid] (272.00,56.00) rectangle (344.00,74.00);
+\node[anchor=center,text=ink,rotate=0,font={\sffamily\fontsize{8.15}{9.65}\selectfont}] at (308.00,65.00) {Code};
+\draw[fill=sea,draw=sea,line width=0.75pt,solid] (347.00,56.00) rectangle (483.00,74.00);
+\node[anchor=center,text=white,rotate=0,font={\sffamily\fontsize{8.15}{9.65}\selectfont}] at (415.00,65.00) {Checked solution};
+\draw[draw=grid,line width=0.65pt,solid] (1.00,49.00) -- (483.00,49.00);
+\node[anchor=west,text=sea,rotate=0,font={\sffamily\fontsize{9.2}{10.7}\selectfont\bfseries}] at (1.00,34.00) {2};
+\node[anchor=west,text=ink,rotate=0,font={\sffamily\fontsize{8.2}{9.7}\selectfont\bfseries}] at (14.00,34.00) {Further searches};
+\node[anchor=west,text=ink,rotate=0,font={\sffamily\fontsize{8.2}{9.7}\selectfont\bfseries}] at (14.00,11.00) {Final turn};
+\draw[fill=white,draw=rule,line width=0.75pt,solid] (117.00,25.00) rectangle (179.00,43.00);
+\node[anchor=center,text=ink,rotate=0,font={\sffamily\fontsize{8.15}{9.65}\selectfont}] at (148.00,34.00) {Question};
+\draw[fill=white,draw=rule,line width=0.75pt,solid] (182.00,25.00) rectangle (269.00,43.00);
+\node[anchor=center,text=ink,rotate=0,font={\sffamily\fontsize{8.15}{9.65}\selectfont}] at (225.50,34.00) {Student reads};
+\draw[fill=white,draw=rule,line width=0.75pt,solid] (272.00,25.00) rectangle (308.00,43.00);
+\node[anchor=center,text=ink,rotate=0,font={\sffamily\fontsize{8.15}{9.65}\selectfont}] at (290.00,34.00) {Code};
+\draw[fill=sea,draw=sea,line width=0.75pt,solid] (311.00,25.00) rectangle (373.00,43.00);
+\node[anchor=center,text=white,rotate=0,font={\sffamily\fontsize{8.15}{9.65}\selectfont}] at (342.00,34.00) {Search};
+\draw[fill=white,draw=rule,line width=0.75pt,solid] (376.00,25.00) rectangle (413.00,43.00);
+\node[anchor=center,text=ink,rotate=0,font={\sffamily\fontsize{8.15}{9.65}\selectfont}] at (394.50,34.00) {Code};
+\draw[fill=sea,draw=sea,line width=0.75pt,solid] (416.00,25.00) rectangle (483.00,43.00);
+\node[anchor=center,text=white,rotate=0,font={\sffamily\fontsize{8.15}{9.65}\selectfont}] at (449.50,34.00) {Search};
+\draw[fill=white,draw=rule,line width=0.75pt,solid] (117.00,2.00) rectangle (179.00,20.00);
+\node[anchor=center,text=ink,rotate=0,font={\sffamily\fontsize{8.15}{9.65}\selectfont}] at (148.00,11.00) {Question};
+\draw[fill=white,draw=rule,line width=0.75pt,solid] (182.00,2.00) rectangle (344.00,20.00);
+\node[anchor=center,text=ink,rotate=0,font={\sffamily\fontsize{8.15}{9.65}\selectfont}] at (263.00,11.00) {All searches and returned code};
+\draw[fill=sea,draw=sea,line width=0.75pt,solid] (347.00,2.00) rectangle (425.00,20.00);
+\node[anchor=center,text=white,rotate=0,font={\sffamily\fontsize{8.15}{9.65}\selectfont}] at (386.00,11.00) {Reasoning prefix};
+\draw[fill=white,draw=clay,line width=0.75pt,dash pattern=on 3pt off 2pt] (428.00,2.00) rectangle (483.00,20.00);
+\node[anchor=center,text=clay,rotate=0,font={\sffamily\fontsize{8.15}{9.65}\selectfont}] at (455.50,11.00) {Answer};
+\end{tikzpicture}
+\endgroup

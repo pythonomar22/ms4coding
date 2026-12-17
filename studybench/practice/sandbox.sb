@@ -1,0 +1,32 @@
+;; The macOS sandbox every model-written practice program runs in (sandbox.run).
+;; Offline: no network except loopback. Confined: writes only inside the run's scratch directory (and the system's
+;; null and terminal devices). Blind: the project's held-out and derived data, credentials and other checkouts are
+;; unreadable, so a program's output (which can become training text) can never contain them.
+(version 1)
+(allow default)
+
+(deny network*)
+(allow network* (remote unix-socket))
+(allow network-bind (local ip "localhost:*"))
+(allow network-inbound (local ip "localhost:*"))
+(allow network-outbound (remote ip "localhost:*"))
+
+(deny file-write*)
+(allow file-write*
+  (subpath (param "SCRATCH"))
+  (literal "/dev/null") (literal "/dev/zero") (literal "/dev/tty") (literal "/dev/dtracehelper")
+  (regex #"^/dev/fd/"))
+
+(deny file-read*
+  (subpath (param "PROJECT_TESTSETS"))
+  (subpath (param "PROJECT_DEVSETS"))
+  (subpath (param "PROJECT_RUNS"))
+  (subpath (param "PROJECT_DOCS"))
+  (subpath (param "PROJECT_GIT"))
+  (literal (param "PROJECT_ENV"))
+  (subpath (param "HOME_SSH"))
+  (subpath (param "HOME_CLAUDE"))
+  (literal (param "HOME_CLAUDE_JSON"))
+  (subpath (param "HOME_CODEX"))
+  (subpath (param "HOME_AWS"))
+  (subpath (param "HOME_PROJECTS")))

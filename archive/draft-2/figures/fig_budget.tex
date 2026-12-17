@@ -1,0 +1,97 @@
+% Rebuild with scripts/figures.py.
+\begingroup
+\definecolor{ink}{HTML}{203749}
+\definecolor{sea}{HTML}{006F91}
+\definecolor{clay}{HTML}{A9480A}
+\definecolor{pine}{HTML}{087461}
+\definecolor{dim}{HTML}{4E6370}
+\definecolor{rule}{HTML}{8299A5}
+\definecolor{grid}{HTML}{C9D6DB}
+\definecolor{wash}{HTML}{D2EBF3}
+\definecolor{sand}{HTML}{F9E5D2}
+\definecolor{mist}{HTML}{E5EBF0}
+\begin{tikzpicture}[x=1pt,y=1pt,line join=round,line cap=round,inner sep=0pt,outer sep=0pt]
+\useasboundingbox (0,0) rectangle (484.00,132.00);
+\node[anchor=center,text=ink,rotate=90,font={\sffamily\fontsize{8.2}{9.7}\selectfont}] at (6.00,70.50) {Score difference};
+\node[anchor=center,text=ink,rotate=0,font={\sffamily\fontsize{8.7}{10.2}\selectfont\bfseries}] at (99.00,125.00) {Standard tools};
+\draw[draw=grid,line width=0.55pt,solid] (34.00,37.71) -- (165.00,37.71);
+\node[anchor=east,text=dim,rotate=0,font={\sffamily\fontsize{8}{9.5}\selectfont}] at (29.00,37.71) {$-5$};
+\draw[draw=dim,line width=0.8pt,solid] (34.00,57.00) -- (165.00,57.00);
+\node[anchor=east,text=dim,rotate=0,font={\sffamily\fontsize{8}{9.5}\selectfont}] at (29.00,57.00) {0};
+\draw[draw=grid,line width=0.55pt,solid] (34.00,76.29) -- (165.00,76.29);
+\node[anchor=east,text=dim,rotate=0,font={\sffamily\fontsize{8}{9.5}\selectfont}] at (29.00,76.29) {$+5$};
+\draw[draw=grid,line width=0.55pt,solid] (34.00,95.57) -- (165.00,95.57);
+\node[anchor=east,text=dim,rotate=0,font={\sffamily\fontsize{8}{9.5}\selectfont}] at (29.00,95.57) {$+10$};
+\node[anchor=center,text=dim,rotate=0,font={\sffamily\fontsize{8}{9.5}\selectfont}] at (47.00,20.00) {10k};
+\draw[draw=ink,line width=1.25pt,solid] (47.00,76.39) -- (47.00,91.46);
+\draw[draw=ink,line width=0.8pt,solid] (44.80,76.39) -- (49.20,76.39);
+\draw[draw=ink,line width=0.8pt,solid] (44.80,91.46) -- (49.20,91.46);
+\draw[fill=ink,draw=white,line width=.6pt] (47.00,83.23) circle[radius=3.2pt];
+\node[anchor=center,text=dim,rotate=0,font={\sffamily\fontsize{8}{9.5}\selectfont}] at (82.00,20.00) {20k};
+\draw[draw=ink,line width=1.25pt,solid] (82.00,84.54) -- (82.00,107.84);
+\draw[draw=ink,line width=0.8pt,solid] (79.80,84.54) -- (84.20,84.54);
+\draw[draw=ink,line width=0.8pt,solid] (79.80,107.84) -- (84.20,107.84);
+\draw[fill=ink,draw=white,line width=.6pt] (82.00,96.07) circle[radius=3.2pt];
+\node[anchor=center,text=dim,rotate=0,font={\sffamily\fontsize{8}{9.5}\selectfont}] at (117.00,20.00) {40k};
+\draw[draw=ink,line width=1.25pt,solid] (117.00,78.44) -- (117.00,97.14);
+\draw[draw=ink,line width=0.8pt,solid] (114.80,78.44) -- (119.20,78.44);
+\draw[draw=ink,line width=0.8pt,solid] (114.80,97.14) -- (119.20,97.14);
+\draw[fill=ink,draw=white,line width=.6pt] (117.00,88.12) circle[radius=3.2pt];
+\node[anchor=center,text=dim,rotate=0,font={\sffamily\fontsize{8}{9.5}\selectfont}] at (152.00,20.00) {80k};
+\draw[draw=ink,line width=1.25pt,solid] (152.00,38.25) -- (152.00,57.69);
+\draw[draw=ink,line width=0.8pt,solid] (149.80,38.25) -- (154.20,38.25);
+\draw[draw=ink,line width=0.8pt,solid] (149.80,57.69) -- (154.20,57.69);
+\draw[fill=ink,draw=white,line width=.6pt] (152.00,47.97) circle[radius=3.2pt];
+\node[anchor=center,text=ink,rotate=0,font={\sffamily\fontsize{8.7}{10.2}\selectfont\bfseries}] at (253.00,125.00) {Source index};
+\draw[draw=grid,line width=0.55pt,solid] (188.00,37.71) -- (319.00,37.71);
+\draw[draw=dim,line width=0.8pt,solid] (188.00,57.00) -- (319.00,57.00);
+\draw[draw=grid,line width=0.55pt,solid] (188.00,76.29) -- (319.00,76.29);
+\draw[draw=grid,line width=0.55pt,solid] (188.00,95.57) -- (319.00,95.57);
+\node[anchor=center,text=dim,rotate=0,font={\sffamily\fontsize{8}{9.5}\selectfont}] at (201.00,20.00) {10k};
+\draw[draw=sea,line width=1.25pt,solid] (201.00,61.93) -- (201.00,74.97);
+\draw[draw=sea,line width=0.8pt,solid] (198.80,61.93) -- (203.20,61.93);
+\draw[draw=sea,line width=0.8pt,solid] (198.80,74.97) -- (203.20,74.97);
+\draw[fill=sea,draw=white,line width=.6pt] (198.18,64.32) rectangle (203.82,69.96);
+\node[anchor=center,text=dim,rotate=0,font={\sffamily\fontsize{8}{9.5}\selectfont}] at (236.00,20.00) {20k};
+\draw[draw=sea,line width=1.25pt,solid] (236.00,48.81) -- (236.00,69.94);
+\draw[draw=sea,line width=0.8pt,solid] (233.80,48.81) -- (238.20,48.81);
+\draw[draw=sea,line width=0.8pt,solid] (233.80,69.94) -- (238.20,69.94);
+\draw[fill=sea,draw=white,line width=.6pt] (233.18,55.93) rectangle (238.82,61.56);
+\node[anchor=center,text=dim,rotate=0,font={\sffamily\fontsize{8}{9.5}\selectfont}] at (271.00,20.00) {40k};
+\draw[draw=sea,line width=1.25pt,solid] (271.00,46.19) -- (271.00,61.05);
+\draw[draw=sea,line width=0.8pt,solid] (268.80,46.19) -- (273.20,46.19);
+\draw[draw=sea,line width=0.8pt,solid] (268.80,61.05) -- (273.20,61.05);
+\draw[fill=sea,draw=white,line width=.6pt] (268.18,50.93) rectangle (273.82,56.57);
+\node[anchor=center,text=dim,rotate=0,font={\sffamily\fontsize{8}{9.5}\selectfont}] at (306.00,20.00) {80k};
+\draw[draw=sea,line width=1.25pt,solid] (306.00,36.09) -- (306.00,50.67);
+\draw[draw=sea,line width=0.8pt,solid] (303.80,36.09) -- (308.20,36.09);
+\draw[draw=sea,line width=0.8pt,solid] (303.80,50.67) -- (308.20,50.67);
+\draw[fill=sea,draw=white,line width=.6pt] (303.18,40.37) rectangle (308.82,46.00);
+\node[anchor=center,text=ink,rotate=0,font={\sffamily\fontsize{8.7}{10.2}\selectfont\bfseries}] at (407.00,125.00) {Expanded index};
+\draw[draw=grid,line width=0.55pt,solid] (342.00,37.71) -- (473.00,37.71);
+\draw[draw=dim,line width=0.8pt,solid] (342.00,57.00) -- (473.00,57.00);
+\draw[draw=grid,line width=0.55pt,solid] (342.00,76.29) -- (473.00,76.29);
+\draw[draw=grid,line width=0.55pt,solid] (342.00,95.57) -- (473.00,95.57);
+\node[anchor=center,text=dim,rotate=0,font={\sffamily\fontsize{8}{9.5}\selectfont}] at (355.00,20.00) {10k};
+\draw[draw=clay,line width=1.25pt,solid] (355.00,54.64) -- (355.00,68.20);
+\draw[draw=clay,line width=0.8pt,solid] (352.80,54.64) -- (357.20,54.64);
+\draw[draw=clay,line width=0.8pt,solid] (352.80,68.20) -- (357.20,68.20);
+\draw[fill=clay,draw=white,line width=.6pt] (355.00,63.80) -- (351.26,57.11) -- (358.74,57.11) -- cycle;
+\node[anchor=center,text=dim,rotate=0,font={\sffamily\fontsize{8}{9.5}\selectfont}] at (390.00,20.00) {20k};
+\draw[draw=clay,line width=1.25pt,solid] (390.00,38.78) -- (390.00,60.24);
+\draw[draw=clay,line width=0.8pt,solid] (387.80,38.78) -- (392.20,38.78);
+\draw[draw=clay,line width=0.8pt,solid] (387.80,60.24) -- (392.20,60.24);
+\draw[fill=clay,draw=white,line width=.6pt] (390.00,53.01) -- (386.26,46.32) -- (393.74,46.32) -- cycle;
+\node[anchor=center,text=dim,rotate=0,font={\sffamily\fontsize{8}{9.5}\selectfont}] at (425.00,20.00) {40k};
+\draw[draw=clay,line width=1.25pt,solid] (425.00,33.95) -- (425.00,51.77);
+\draw[draw=clay,line width=0.8pt,solid] (422.80,33.95) -- (427.20,33.95);
+\draw[draw=clay,line width=0.8pt,solid] (422.80,51.77) -- (427.20,51.77);
+\draw[fill=clay,draw=white,line width=.6pt] (425.00,47.10) -- (421.26,40.42) -- (428.74,40.42) -- cycle;
+\node[anchor=center,text=dim,rotate=0,font={\sffamily\fontsize{8}{9.5}\selectfont}] at (460.00,20.00) {80k};
+\draw[draw=clay,line width=1.25pt,solid] (460.00,35.10) -- (460.00,51.71);
+\draw[draw=clay,line width=0.8pt,solid] (457.80,35.10) -- (462.20,35.10);
+\draw[draw=clay,line width=0.8pt,solid] (457.80,51.71) -- (462.20,51.71);
+\draw[fill=clay,draw=white,line width=.6pt] (460.00,47.46) -- (456.26,40.77) -- (463.74,40.77) -- cycle;
+\node[anchor=center,text=ink,rotate=0,font={\sffamily\fontsize{8.25}{9.75}\selectfont}] at (253.00,5.00) {Mean allowance (weighted tokens per answer)};
+\end{tikzpicture}
+\endgroup

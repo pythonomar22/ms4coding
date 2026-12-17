@@ -1,0 +1,21 @@
+# Do question-blind source annotations improve a reader that already has the right passages?
+
+The raw production index was a strong comparator on primary application explanations. Its practical commerce answers became expensive, and selecting a second file using a learned search description did not improve coverage consistently. That addressing result leaves a different hypothesis open. Holding the two retrieved raw passages fixed, a short natural-language statement of their functional role may help the reader use them efficiently. The existing study already wrote 4,229 descriptions, independently of future questions. Run no further study and change no retrieval ranks or reasoning settings.
+
+Use four additional paired conditions at the identical raw BM25 addresses. The primary system shows each original passage and its short Inkling description, retaining the original source path, line numbers and full code. A matched control shows the identical passages with descriptions reassigned by the previously used cross-file permutation, preserving their overall corpus distribution. The secondary compressed condition shows the same source headers and only the correct descriptions. Its length control shows the same headers and the raw passage's first native-token prefix fitting the corresponding description length, with no generated text. Report missing descriptions and the realized length difference. The description writer was asked for a search phrase, so these are the existing short descriptions rather than a new detailed behavior manual.
+
+Use all 32 primary and 13 practical application questions and 20 documented DSPy questions. Match the full-source study's native seeds at direct and k5, charge every input and output token, use blind grading, reuse only genuinely identical prompts, and keep the original no-study, sheet and two-passage raw controls. Report the contrasts versus raw, matched description reassignment and no study, within and across repositories. The annotated primary system earns a new-population replication only if it gains at least two primary E2 points over raw with a positive lower source bound, beats the matched wrong annotations there, exceeds both original baselines on both primary repositories, keeps k5 credit within five points on each, and has nonnegative raw-relative and base-relative practical and DSPy differences by point estimate. Report compressed-versus-length-matched and compressed-versus-raw results as secondary regardless of direction. These previously observed development populations provide a budget-explicit comparison between static retrieval and additional same-model study. Realized k20 and private-test performance remain separate.
+
+## Result at matched addresses
+
+All 1,360 answer assignments received grades. Five answers were empty, with no service failures or capped answers. All 130 displayed passage instances had a nonempty description. Every literal prefix matched the corresponding description's native token length exactly before the common header.
+
+| E2 difference | Primary applications | Practical applications | Documented DSPy |
+| --- | ---: | ---: | ---: |
+| Annotated code minus original raw code | +0.58 [−0.33, 1.88] | +4.05 [−1.73, 12.01] | −0.58 [−5.16, 2.28] |
+| Annotated code minus code with reassigned descriptions | −0.06 [−1.21, 1.99] | −11.93 [−14.08, 0.02] | −1.68 [−6.75, 2.72] |
+| Short descriptions minus equal-length code prefixes | +5.09 [−4.20, 8.65] | +10.07 [−1.74, 25.79] | +0.99 [−3.22, 5.16] |
+| Short descriptions minus original raw code | −3.81 [−12.60, 0.43] | +6.72 [−4.41, 23.54] | +3.39 [−1.03, 7.29] |
+| Short descriptions minus no study | +13.99 [5.54, 18.62] | +4.79 [−1.92, 21.63] | +3.13 [0.18, 6.14] |
+
+Adding descriptions to full code failed the registered test. The secondary compressed condition gained over no study on each pooled population and lost 6.29 E2 specifically on practical commerce. Its incremental benefit over a length-matched prefix remains uncertain. These descriptions and their source headers were both present, so the semantic information gained from writing them requires its own comparison. A fresh question population is warranted before attributing the secondary result to learned study. Full paired report (`runs/train/passage-study-content-v1/analysis/decision.json`)

@@ -1,0 +1,102 @@
+{
+ "created_utc": "2026-12-12T03:49:35.939478+00:00",
+ "fits": {
+  "commerce-selected": {
+   "steps": 91,
+   "samples_per_epoch": 507,
+   "sequence_tokens": 4605516,
+   "probe_tokens": 1139844,
+   "probe_loss": [
+    1.1484586701886448,
+    0.19263443219093934,
+    0.10388989694934186,
+    0.07875496161620214
+   ],
+   "steps_per_epoch": [
+    30,
+    31,
+    30
+   ],
+   "fit_usd": 4.30902,
+   "sha256": {
+    "config.json": "5a1679c2ee27a6c5a4e17fbcdfe926782e02500380a5f2e27a9daee57d9d52bd",
+    "checkpoints.jsonl": "deb6444147b94cfbc3931f7ab3c9ed14443b2c47f15ead4169948ef937305683",
+    "metrics.jsonl": "af95acc410b902c13035490da9ab13a5375c8369039024e924e463720683ea1b",
+    "eval.jsonl": "4b9874c5044bbf8994603a53ba5fdfa103000c2cda76dda6426c97539ab3cb37"
+   }
+  },
+  "commerce-ordinary": {
+   "steps": 90,
+   "samples_per_epoch": 507,
+   "sequence_tokens": 4608858,
+   "probe_tokens": 1139124,
+   "probe_loss": [
+    1.120386503972528,
+    0.19618759966527216,
+    0.10843034585005389,
+    0.08095121699076015
+   ],
+   "steps_per_epoch": [
+    30,
+    30,
+    30
+   ],
+   "fit_usd": 4.3109865,
+   "sha256": {
+    "config.json": "07a9fb634ed23d928faae09c15fe575ab028af56ec77a21d0d65850d9b457279",
+    "checkpoints.jsonl": "d533ab7d5f2aa3ca135f21954b013720a81a74320aa81e3a0209588c052393ea",
+    "metrics.jsonl": "a591a0bf7579867fdc543d80a9517999a6f174d5f270eda1270095cc62232281",
+    "eval.jsonl": "7539ed34802f56682067713a36c1dfc67eeed2410b1f1eaeaeff060b24097c7b"
+   }
+  },
+  "openbot-selected": {
+   "steps": 173,
+   "samples_per_epoch": 910,
+   "sequence_tokens": 8771184,
+   "probe_tokens": 1340364,
+   "probe_loss": [
+    0.8983596641410873,
+    0.1519158682777145,
+    0.0809159107880457,
+    0.06033883813657486
+   ],
+   "steps_per_epoch": [
+    58,
+    56,
+    59
+   ],
+   "fit_usd": 7.583661,
+   "sha256": {
+    "config.json": "0c77e4bea5253fb9b8d066a078c72f47af40e9b912a07c42a67621ea87993a71",
+    "checkpoints.jsonl": "d6920981a7aa6d0ac6a79d5689c669fd4bced45c6cc0a14d8692b99c63d13c4c",
+    "metrics.jsonl": "93bdfbc2b8de4430350916d1a53f788c5c5128aaed20a6a13b7b9b211477b58b",
+    "eval.jsonl": "58fd5fa2bfc4bbace4992faf76c63c3189145efbfaed739cfae17a01f4e7a794"
+   }
+  },
+  "openbot-ordinary": {
+   "steps": 173,
+   "samples_per_epoch": 910,
+   "sequence_tokens": 8769186,
+   "probe_tokens": 1340296,
+   "probe_loss": [
+    0.8932289419010598,
+    0.15089763038655868,
+    0.08102988080784905,
+    0.06095806014030954
+   ],
+   "steps_per_epoch": [
+    58,
+    56,
+    59
+   ],
+   "fit_usd": 7.5821115,
+   "sha256": {
+    "config.json": "f0e5f9b7b32cefa0f09338b195eb35270efefe61386316f7fe14eae46bd7070e",
+    "checkpoints.jsonl": "b01057c4e44601ac5d645892068fcceb6f65136a3df6db5dc2f079b6954c8658",
+    "metrics.jsonl": "89152dd4d844611d4970b9349dce36c658d7cecb734ae71c41f918cda291364b",
+    "eval.jsonl": "e9d2e3e5adead320e1e846b9f198bf4b504bd81f2d565d924d58f3667b2b6d19"
+   }
+  }
+ },
+ "total_usd": 23.785778999999998
+}

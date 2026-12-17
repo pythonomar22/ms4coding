@@ -1,0 +1,72 @@
+<section id="expertise-gap" data-viz-composition>
+  <div class="viz-controls">
+    <label class="form-label">Inference settings
+      <select class="form-select" id="study-budget" disabled>
+        <option value="three">All three budgets</option>
+        <option value="tools">Open book only</option>
+      </select>
+    </label>
+    <label class="form-label">Compare the recipe with
+      <select class="form-select" id="study-baseline" disabled>
+        <option value="base">No study</option>
+        <option value="sheet">Cheatsheet</option>
+      </select>
+    </label>
+  </div>
+  <div data-viz-container></div>
+  <div class="text-small tabular-nums" role="status" aria-live="polite" id="study-difference"></div>
+  <script type="application/json" data-viz-chart data-choice="three_base">
+    {"id":"study-anchor-gap","title":"Expertise of the recipe vs. no study","description":"Four exams, 200 questions. Paired 95% intervals. All three budgets.","height":270,"spec":{"type":"line","x":"anchor","y":"Difference","xLabel":"Expertise anchor (weighted tokens)","yLabel":"Recipe minus baseline (points)","yDomain":[-13,31],"xDomain":[3000,50000],"valueFormat":{"style":"decimal","minimumFractionDigits":2,"maximumFractionDigits":2},"referenceLines":[{"axis":"y","value":0,"label":"Tie"}],"uncertainty":{"lower":"low","upper":"high","style":"band","label":"Paired 95% interval"}},"columns":["anchor","Difference","low","high"],"rows":[[3000,22.890481635628973,20.525661904850907,25.311925655626855],[4000,24.07950066626589,22.3052526089825,25.60795684146888],[5000,22.523125832832367,20.932062002943162,24.077256919037243],[7500,18.63218874924855,16.957383090784155,20.29467066208136],[10000,14.74125166566472,12.907022773813827,16.53559134942164],[12500,10.850314582080909,8.830334508702874,12.863793571347108],[15000,6.959377498497091,4.706844933922311,9.18287867817713],[17500,3.265038413460168,0.9323618491509216,5.7300417131500065],[20000,0.8738274990874118,-1.546896264860487,3.58818811739715],[22500,-0.43721286899499745,-3.1748479371830935,2.211555500722389],[25000,-1.8367828092694864,-4.540841211799176,0.5821129680696492],[27500,-3.718877756863101,-6.208826162137418,-1.2071173201248495],[30000,-4.704565728600215,-7.023162543734969,-2.0938294034825455],[32500,-4.365085094872455,-6.860946456629946,-1.9714224742897781],[35000,-4.358521949329351,-6.764074566657799,-1.9856827925238532],[37500,-4.452940183805254,-6.829172855144153,-2.104686095696275],[40000,-4.553418299169849,-6.96290737886046,-2.363185330940995],[42500,-4.9943090262013,-7.256042390451729,-2.7592645597961436],[45000,-5.435199753232752,-7.671771906586076,-3.21024703558996],[47500,-5.876090480264203,-8.126315083681105,-3.636529325052812],[50000,-6.316981207295655,-8.56460393192837,-4.074547365154483]]}
+  </script>
+  <script type="application/json" data-viz-chart data-choice="three_sheet">
+    {"id":"study-anchor-gap","title":"Expertise of the recipe vs. the cheatsheet","description":"Four exams, 200 questions. Paired 95% intervals. All three budgets.","height":270,"spec":{"type":"line","x":"anchor","y":"Difference","xLabel":"Expertise anchor (weighted tokens)","yLabel":"Recipe minus baseline (points)","yDomain":[-13,31],"xDomain":[3000,50000],"valueFormat":{"style":"decimal","minimumFractionDigits":2,"maximumFractionDigits":2},"referenceLines":[{"axis":"y","value":0,"label":"Tie"}],"uncertainty":{"lower":"low","upper":"high","style":"band","label":"Paired 95% interval"}},"columns":["anchor","Difference","low","high"],"rows":[[3000,25.031294570192426,22.733202695950364,27.393503490139615],[4000,26.933917912350495,25.25243757016342,28.432613964135857],[5000,26.091147390438124,24.579698615385958,27.592778033134792],[7500,23.984221085657182,22.46751230906656,25.49918148837453],[10000,21.877294780876234,20.346289755257093,23.41336697061946],[12500,19.7703684760953,18.187578196754778,21.352960256947064],[15000,17.663442171314358,16.016901622713267,19.30655320249699],[17500,15.556515866533424,13.800525213205962,17.284402465890214],[20000,13.311587445456851,11.454502333894677,15.133940046880982],[22500,10.936265042805623,9.014238041395569,12.861074942147184],[25000,8.455414870508982,6.491152528757889,10.27164027927829],[27500,5.492039690893215,3.600191388787638,7.4056553141106125],[30000,2.742638200497325,0.9731004486933655,4.723158726905628],[32500,0.790844161649872,-1.2373998580905856,2.6345269307024877],[35000,-1.493867365382222,-3.357218529602191,0.6280893211506627],[37500,-2.971572425529743,-5.023464195268531,-0.9498249312656648],[40000,-4.438070468120415,-6.558079120718305,-2.4566804662691752],[42500,-5.576508655896383,-7.474451251430256,-3.450737225217557],[45000,-5.639440537615769,-7.694537347834782,-3.5522596869715866],[47500,-5.7023724193351555,-7.7653086775428815,-3.5711297485827576],[50000,-5.76530430105457,-7.8607366804501835,-3.5956468196921247]]}
+  </script>
+  <script type="application/json" data-viz-chart data-choice="tools_base">
+    {"id":"study-anchor-gap","title":"Expertise of the recipe vs. no study","description":"Four exams, 200 questions. Paired 95% intervals. Five and twenty calls only.","height":270,"spec":{"type":"line","x":"anchor","y":"Difference","xLabel":"Expertise anchor (weighted tokens)","yLabel":"Recipe minus baseline (points)","yDomain":[-13,31],"xDomain":[3000,50000],"valueFormat":{"style":"decimal","minimumFractionDigits":2,"maximumFractionDigits":2},"referenceLines":[{"axis":"y","value":0,"label":"Tie"}],"uncertainty":{"lower":"low","upper":"high","style":"band","label":"Paired 95% interval"}},"columns":["anchor","Difference","low","high"],"rows":[[3000,-1.354532817623233,-1.7886457802746867,-0.8885070972331484],[4000,-1.8060437568309782,-2.384861040366249,-1.1846761296441979],[5000,-2.2575546960387207,-2.98107630045781,-1.4808451620552474],[7500,-3.3863320440580775,-4.471614450686715,-2.2212677430828736],[10000,-4.515109392077441,-5.96215260091562,-2.961690324110495],[12500,-5.6438867400968,-7.452690751144528,-3.7021129051381227],[15000,-6.772664088116155,-8.94322890137343,-4.444273000137186],[17500,-7.704843437588636,-10.10899835394023,-4.952304249512446],[20000,-7.764958049753346,-10.415892825863107,-4.73303983798704],[22500,-7.15220077810752,-10.18876346769488,-4.074258147629069],[25000,-6.775909915898396,-9.8006517476864,-4.2476669240065235],[27500,-7.558584240821574,-10.15345469983335,-4.817920722759601],[30000,-7.444851589888245,-10.102286329274635,-4.322829532134923],[32500,-6.005950333490048,-8.952933529687176,-3.301531416833632],[35000,-5.357063726122192,-8.01458448106961,-2.674831323377175],[37500,-4.947806373226165,-7.582841289475607,-2.304617722059848],[40000,-4.553418299169849,-7.251565696341182,-2.3892277416252115],[42500,-4.9943090262013,-7.278979195931935,-2.7604821325517546],[45000,-5.435199753232752,-7.67240392808922,-3.21024703558996],[47500,-5.876090480264203,-8.126315083681105,-3.636529325052812],[50000,-6.316981207295655,-8.56460393192837,-4.074547365154483]]}
+  </script>
+  <script type="application/json" data-viz-chart data-choice="tools_sheet">
+    {"id":"study-anchor-gap","title":"Expertise of the recipe vs. the cheatsheet","description":"Four exams, 200 questions. Paired 95% intervals. Five and twenty calls only.","height":270,"spec":{"type":"line","x":"anchor","y":"Difference","xLabel":"Expertise anchor (weighted tokens)","yLabel":"Recipe minus baseline (points)","yDomain":[-13,31],"xDomain":[3000,50000],"valueFormat":{"style":"decimal","minimumFractionDigits":2,"maximumFractionDigits":2},"referenceLines":[{"axis":"y","value":0,"label":"Tie"}],"uncertainty":{"lower":"low","upper":"high","style":"band","label":"Paired 95% interval"}},"columns":["anchor","Difference","low","high"],"rows":[[3000,0.7862801169402216,0.4600106433671156,1.1402788548447855],[4000,1.0483734892536276,0.6133475244894878,1.5203718064597138],[5000,1.3104668615670363,0.7666844056118617,1.9004647580746439],[7500,1.9657002923505562,1.1500266084177908,2.8506971371119625],[10000,2.6209337231340726,1.5333688112237234,3.8009295161492878],[12500,3.2761671539175943,1.9167110140296488,4.751161895186606],[15000,3.9314005847011124,2.3000532168355816,5.701394274223925],[17500,4.58663401548462,2.674163785656629,6.5341600021302675],[20000,4.672801896616093,2.595044191204085,6.772077946856855],[22500,4.2212771336931,1.9895550549414363,6.522736813578723],[25000,3.5162877638800722,1.273791591067983,5.357225528282999],[27500,1.6523332069347418,-0.2723194950530692,3.6603168089739713],[30000,0.0023523392092883455,-1.9098404081788987,2.194987461767776],[32500,-0.850021076967721,-3.0802293973273063,1.1051399339467403],[35000,-2.492409142175063,-4.457502418189229,-0.2650559605925274],[37500,-3.466438614950647,-5.6606666039952565,-1.3246129201012056],[40000,-4.438070468120415,-6.740043845028294,-2.525226306569258],[42500,-5.576508655896383,-7.49048217638768,-3.4547101052388034],[45000,-5.639440537615769,-7.69471040525326,-3.5522596869715866],[47500,-5.7023724193351555,-7.765308677542895,-3.571129748582758],[50000,-5.765304301054556,-7.8607366804501835,-3.5956468196921247]]}
+  </script>
+</section>
+<script type="module">
+  import { mountChart } from "https://persistent.oaistatic.com/plugins/visualize/charts/1.10.3/element.js";
+  const root = document.getElementById("expertise-gap");
+  const budget = root.querySelector("#study-budget");
+  const baseline = root.querySelector("#study-baseline");
+  const status = root.querySelector("#study-difference");
+  const configs = new Map(Array.from(root.querySelectorAll("[data-viz-chart]"), node => [node.dataset.choice, JSON.parse(node.textContent)]));
+  const format = new Intl.NumberFormat("en-US", { signDisplay: "exceptZero", minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  let chart;
+  function draw() {
+    const config = configs.get(budget.value + "_" + baseline.value);
+    if (chart) chart.config = config;
+    else chart = mountChart(root.querySelector("[data-viz-container]"), config);
+    const gap = config.rows[0][1];
+    status.textContent = "At the 3,000-token anchor, the gap is " + format.format(gap) + " points.";
+  }
+  function restore(state) {
+    const prior = state?.modelContent;
+    if (prior?.version === 1 && configs.has(prior.budget + "_" + prior.baseline)) {
+      budget.value = prior.budget;
+      baseline.value = prior.baseline;
+    }
+    draw();
+  }
+  function change() {
+    draw();
+    window.openai?.setWidgetState?.({modelContent:{version:1, budget:budget.value, baseline:baseline.value}, privateContent:null}).catch(() => {});
+  }
+  function update(event) {
+    if (!root.isConnected) {
+      window.removeEventListener("openai:set_globals", update);
+      return;
+    }
+    const state = event.detail?.globals?.widgetState;
+    if (state) restore(state);
+  }
+  restore(window.openai?.widgetState);
+  budget.addEventListener("change", change);
+  baseline.addEventListener("change", change);
+  window.addEventListener("openai:set_globals", update);
+  budget.disabled = baseline.disabled = false;
+</script>

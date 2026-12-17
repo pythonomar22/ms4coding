@@ -1,0 +1,37 @@
+{
+ "created_utc": "2026-12-12T01:06:33.812297+00:00",
+ "decisions": 70,
+ "files": 40,
+ "shared": 35,
+ "examples_by_kind": {
+  "contrast": 560,
+  "exam-closed": 70,
+  "exam-search": 70,
+  "note-situation": 70,
+  "act5": 35,
+  "reason20": 35,
+  "act20": 35,
+  "reason5": 35
+ },
+ "replay_digest": "a1f5aa3508cbca8c",
+ "replay_targets": 279319,
+ "lesson_targets": 120636,
+ "sha256": {
+  "config.json": "d4027736799825babe431cab5501c3a18362b604f5fd4962ba04122bdfe121ee",
+  "checkpoints.jsonl": "a005ebfd26bfb50597927f1f6de7a20a7264f38ee7f089ae03041d0eb972f15d",
+  "lessons.jsonl": "5387d302ab061f74471d97262b22174c1f3a1b9b0212342e89c9e6731f6ba1e5",
+  "lesson-calls.jsonl": "c192ff25e4db35542447e4ad0551fa4b1f19f8efdbaaafa94f62c2c950f17873",
+  "continuation.md": "a561913c274e379c5aac73c879dfaf13c059fbe8dba58703357f443500210db5",
+  "pretest.csv": "f58985e1855f1a1ae7554543fce31c46286e504ce3cf49c6b837e8a74b7b6005",
+  "results.json": "22769409147119ab6b4aa4b75ad1bea2118fead369abbda0897681b5705863df"
+ },
+ "examples": 910,
+ "steps": 173,
+ "train_tokens": 8771184,
+ "probe_tokens": 1340364,
+ "digest": "af236734801065ca",
+ "estimated_usd": 7.583661,
+ "lr": 0.0001,
+ "seed": 0,
+ "batch_tokens": 60000
+}

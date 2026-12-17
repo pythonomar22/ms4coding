@@ -1,0 +1,45 @@
+{
+ "commerce": {
+  "setups": 334,
+  "proposals": 448,
+  "accepted": 275,
+  "distinct": 181,
+  "input": 1612462,
+  "output": 4082463,
+  "rejected": {
+   "No candidate condition on the cited lines.": 26,
+   "Remove assertions, dynamic loading, printing and harness ref": 2,
+   "the program discovers the code's interface by introspection ": 3,
+   "Require a small scalar for every input, without unhandled ex": 6,
+   "Changing that exact condition did not change any valid scala": 4,
+   "Use the imported definitions directly.": 2,
+   "Choose inputs giving different outcomes and several repeated": 9,
+   "the program swallows an error (`except Exception: pass`): an": 1,
+   "Use public members only.": 4,
+   "Vary inputs on both sides of the decision and include severa": 1,
+   "the program changes the internals of the repository's object": 1
+  }
+ },
+ "openbot": {
+  "setups": 625,
+  "proposals": 516,
+  "accepted": 392,
+  "distinct": 263,
+  "input": 1996807,
+  "output": 4268684,
+  "rejected": {
+   "Outside application scope.": 200,
+   "No candidate condition on the cited lines.": 13,
+   "the program discovers the code's interface by introspection ": 1,
+   "Remove assertions, dynamic loading, printing and harness ref": 3,
+   "Choose inputs giving different outcomes and several repeated": 7,
+   "Require a small scalar for every input, without unhandled ex": 1,
+   "Use 8 to 16 distinct small JSON scalar values for the one va": 2,
+   "Vary inputs on both sides of the decision and include severa": 1,
+   "Changing that exact condition did not change any valid scala": 2,
+   "Select a single-line if condition or comparison on a starred": 1,
+   "the program swallows an error (`catch (error) {}`): an error": 1,
+   "the program swallows an error (`catch {}`): an error from th": 1
+  }
+ }
+}

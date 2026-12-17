@@ -1,0 +1,20 @@
+# Do verified behavior lessons improve ordinary explanatory questions?
+
+The study notebook has shown strong transfer to new inputs for the same practiced operations. The paper's target includes broad explanatory questions, where exact output prediction can be a poor proxy. Test the frozen single-page retrieval plus two-order applicability rule on all 32 primary and 13 practical application development questions at native effort. The new complementary-notebook study separately measures transfer to independent exact-output workflows. No paid budget or private test is involved.
+
+Before viewing the new curriculum's future answers, pool the first-edition passive lessons from the portable notebook and all publications from the independently file-balanced curriculum within each application. Deduplicate only identical page texts, retaining source provenance. Store only published original pages. Use the same BM25 over page text, with the visible question as the only query and the same two-label, both-probabilities-at-least-0.90 applicability reader. Apply the identical reader at both native budgets and charge its full two-request cost on every answered question. Record how many questions had any annotated source-file and source-line overlap with the entire bank and with the selected page; annotations never enter retrieval or reading. These questions have been reused for development and only provide a transfer screen.
+
+When the reader declines, replay the matched unstudied native answer and grade. When it accepts, draw two native answers at each budget with the approved page. For a paired content control at those same accepted questions, use the page originally retrieved for a different source-family question under the already frozen question rotation, while keeping the real reader's decision and charging its cost. If a rotated page is identical, report the coincidence and share the exact draw. Preserve the full original sheet, no study, and full raw-production retrieval as archived comparators with matching inference seeds and costs. Report whole-cohort E2, direct and k5 rubric credit and cost with paired source-family intervals; list every accepted question, its source coverage, and any failures. If the reader accepts nothing, its only effect is the cost of checking. A cross-format success requires three primary E2 points over base with a positive lower source bound, positive primary margins over the full sheet and the reassigned-page control, a positive primary point effect in both applications, no more than five k5 credit points lost in either, and a nonnegative practical effect. A method that helps only on previously practiced operations remains a limited form of study.
+
+## Result on broader questions
+
+The complete bank had no annotated source-line overlap on any of the 32 primary questions. The reader admitted two commerce pages and zero OpenBot pages there. Among 13 practical questions it admitted one commerce and three OpenBot pages, and all four overlapped a cited line. The reader used 145–175 effective tokens per question on average across the four repository and question groups. All 48 newly sampled accepted and reassigned answers completed and received grades. The other cases reuse the same unstudied draw and add the reader cost.
+
+| E2 difference | Primary explanations | Practical scenarios |
+| --- | ---: | ---: |
+| Study minus no study | −0.94 [−2.80, 0.01] | −7.93 [−20.58, 11.01] |
+| Study minus original sheet | +25.97 [17.85, 32.65] | +15.65 [2.17, 34.01] |
+| Study minus full-source retrieval | −18.73 [−26.86, −11.97] | −6.00 [−26.17, 14.73] |
+| Study minus reassigned pages | −0.04 [−1.00, 0.53] | −1.21 [−8.33, 13.16] |
+
+The operational cross-format test failed. It says little about the conditional value of a directly relevant page on primary explanations, since this bank contains no annotated site for any of them. It does show how far a notebook that works on its own workflows is from answering an independently sourced question population. Full costed comparison (`runs/train/behavior-lessons-explanations-v1/analysis/result.json`)

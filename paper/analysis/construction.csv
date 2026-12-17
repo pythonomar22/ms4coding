@@ -1,0 +1,5 @@
+repo,raw,filtered,assigned,proposed,topics,candidates,validated,rejected,below_full,eligible,selected,anchored,swaps,checks_r1,reverted_r1,checks_r2,reverted_r2,checks_r2s1,reverted_r2s1
+commerce,0,0,0,5,5,70,70,2,1,67,50,0,0,50,2,45,0,0,0
+openbot,153,150,80,5,4,84,84,8,0,76,50,46,0,50,2,50,0,0,0
+dspy,1000,989,718,6,6,84,84,12,0,72,50,50,0,50,2,39,2,0,0
+openclaw,1000,955,648,4,4,84,84,9,3,72,50,50,3,50,3,46,3,3,0

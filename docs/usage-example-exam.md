@@ -1,0 +1,29 @@
+# Studying repository-native usage examples for the four coding exams
+
+Both full-sheet routing and verified behavior pages fell short of no study on actual exams. The exams ask for programs that invoke real project APIs. Usage examples can teach what to import, which arguments are expected and how to combine operations. Test a deterministic, question-blind study procedure over the visible tracked source of each pinned repository. Build the study bank before opening the sampled questions.
+
+Extract ordinary Python test functions and named TypeScript or JavaScript test cases. For each, store the original file and line, its maintainer-written name, up to two original import statements used in the excerpt and its opening body, up to 32 lines or 280 ordinary Inkling tokens. Retain meaningful usage, skip fixtures without a named test, generated and dependency trees, the repository's hidden directories, and tests about exploitation or adversarial payloads. The same extractor, tokenizer, rank weights and one-example limit apply to all four repositories. Within the pinned, visible corpus these are public project files. No exam file, answer, label, evidence span or previous model answer enters the bank. A static index uses local CPU and disk and zero model tokens. Archive enough provenance to regenerate it. BM25 over the full visible user question ranks case name, repository path and test body. Present the highest match as the study note and return the ordinary prompt on no match. The notes contain exact product usage and may include setup irrelevant to the question; their original text is kept.
+
+Use the native server rendering at tool effort 0.9 and terminal effort 0.5, temperature one, free 64K window. This inference rule works for arbitrary tool budgets. Compare the new study, no study and the original full cheatsheet under identical settings and matched native seeds. Also compare both historical full-effort references using their official grades and available rollouts on the same questions, reporting their endpoint differences. Independently score new answers with the original blinded rubric and judge. Charge all answering calls and the content tokens on every actual turn. Save all cells, including empty or capped answers. Report per-budget scores and costs, direct/k5 expertise, each repository and paired question uncertainty.
+
+Use a deterministic first-stage screen of 12 questions per repository, independently sorted by a stable hash within each of the published topic strata and selected round-robin across strata. Pick using repository, topic and question ID only with salt usage-example-exam-01. Use one fresh answer per condition and budget on each selected question. Record unsupported items separately for any per-item execution exclusions and compare all methods on the identical measured subset. This screen is a pilot across four exams. A full score requires all 50 questions per repository. Expand if the study beats both historical references on at least three of the four point estimates, the pooled point estimate is positive against both matched no-study and matched full-sheet controls and no repository loses over five k5 accuracy points against matched no study. If any result spans zero, make the uncertainty visible. Do not tune the retriever on individual exam outcomes. A lower-effort control that beats the historical references is a separate inference-efficiency result. Study-specific improvement needs a comparison at equal effort.
+
+## Execution scope
+
+The study index contains 805 DSPy examples, 33,083 OpenClaw examples, 808 commerce examples and 4,464 OpenBot examples. All four manifests were built before selecting the exam sample. Local indexing scanned the visible tracked tests. That study budget differs from the original model's 50 study calls. Per-question lookup uses the frozen local index. No model call is used to select an example.
+
+The topic-balanced sample has 48 questions. Six requests for runnable security-boundary reproductions were left unscored before generation, identically for every arm. The measured sample is 12 DSPy, 11 OpenClaw, 11 commerce and eight OpenBot questions. This yields 252 fresh answer/grade pairs at two budgets, with three conditions. The resulting scores estimate only this measured subset. The sampled questions, index fingerprints and exclusions are in the assignment record (`runs/usage-example-exam/analysis/assignment.json`).
+
+## First-stage result
+
+All 252 answers were graded. Three final answers were empty, one episode reached a token limit and no episode failed at the service. At identical effort and on the identical questions, the short example increased mean k5 credit from 42.98 to 47.23 and reduced direct credit from 30.78 to 27.00. Its combined expertise difference versus no study was −0.16 (paired question interval −4.02 to +2.25). The screen missed its predeclared expansion rule.
+
+| Repository | Measured questions | One test example | Matched no study | Matched cheatsheet | Archived no study | Archived cheatsheet |
+|---|---:|---:|---:|---:|---:|---:|
+| DSPy | 12 | 9.33 | 10.31 | 7.34 | 5.45 | 4.61 |
+| OpenClaw | 11 | 14.80 | 14.18 | 12.72 | 7.55 | 5.01 |
+| Commerce | 11 | 13.14 | 14.33 | 7.86 | 4.46 | 4.40 |
+| OpenBot | 8 | 14.24 | 13.33 | 9.27 | 4.76 | 4.34 |
+| Equal-repository mean | 42 total | 12.88 | 13.04 | 9.30 | 5.56 | 4.59 |
+
+The lower-effort no-study configuration itself gained 7.48 expertise points over the historical no-study comparison (paired question interval +5.56 to +11.23). Its mean direct cost fell from 36,353 to 11,143 effective tokens and direct credit fell from 36.88 to 30.78. Endpoint, rollout count and native serving paths differ across the historical and fresh comparisons. The matched difference isolates the content choice under the new serving protocol. Scores and intervals (`runs/usage-example-exam/analysis/decision.json`)

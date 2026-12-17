@@ -1,0 +1,1491 @@
+% Supplementary methods and results
+\section{Data and evaluation protocol}
+\label{app:data}
+
+The accompanying numerical supplement contains anonymized trial measurements
+and code to recompute the main comparisons and their uncertainty. It covers
+19,650 responses and 3,600 additional final turns under a fixed ceiling.
+It also gives 28,440 individual claim grades for a subset of the responses.
+Regenerating training examples, model answers, and grades requires the
+original repositories and access to the hosted models.
+
+\begin{table}[ht]
+\caption{\textbf{Repository snapshots and question annotations.} Files and lines
+refer to the tracked snapshot. The last three columns describe the 50 questions
+per repository in the four-repository set. Commits link to the source trees.}
+\label{tab:repositories}
+\centering\small
+\setlength{\tabcolsep}{3pt}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}llrrrrr@{}}
+\toprule
+Repository & Commit & Files & Lines & Topics & Claims & Spans \\
+\midrule
+Commerce & \href{https://github.com/anthropics/commerce-agents/tree/fd4d59224ab96b43c6dc6888207c67b3bd5a24cf}{\texttt{fd4d5922}} & 571 & 90,314 & 5 & 324 & 296 \\
+OpenBot & \href{https://github.com/CopilotKit/OpenBot/tree/1a15d8fec70fdb57298922d101b5ae54726fdf63}{\texttt{1a15d8fe}} & 1,385 & 509,695 & 4 & 363 & 270 \\
+DSPy & \href{https://github.com/stanfordnlp/dspy/tree/9cdb0aac28b2a04b064e40697ccd301872cf6a43}{\texttt{9cdb0aac}} & 470 & 156,881 & 6 & 280 & 315 \\
+OpenClaw & \href{https://github.com/openclaw/openclaw/tree/da228660306b55a9cce3b973946f3aacfc515848}{\texttt{da228660}} & 14,360 & 2,811,239 & 4 & 341 & 281 \\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+\subsection{Question sources and evaluation history}
+
+Commerce implements shopping and merchant agents. OpenBot is a self-hosted assistant and OpenClaw is a personal assistant. DSPy is a framework for programming language models.
+Table~\ref{tab:repositories} identifies the snapshots used for both study and
+inference. We restrict our comparison to coding tasks. We use the two
+\href{https://huggingface.co/datasets/jacobli/studybench}{released StudyBench}
+coding sets unchanged \citep{li2026studying}. Their 294 cited excerpts match
+the pinned code. None of the 50 released requests is identical to a request
+in the four-repository set.
+
+The 200 questions in the latter set were prepared for this project in the
+StudyBench format. They contain 1,308 graded claims and 1,162 evidence spans.
+The records establish the questions and annotations but do not establish
+independent human validation of this set. Separately, GPT-6.1~Terra generated
+two development sets with 83 questions on Commerce and 79 on OpenBot in total.
+For the second set we excluded questions on which an answer written
+without repository access scored above 40. The 162 development questions inform method selection
+and remain separate from the results in Table~\ref{tab:main}.
+
+\paragraph{Adaptation to the evaluation.}
+The project log records twelve occasions on which information from the
+four-repository set was used. We summarize them below to distinguish exposure
+during research from the inputs to the final training runs.
+
+\begin{itemize}
+\item \textbf{1--2.} Initial baseline runs used an earlier tool implementation.
+An early self-graded evaluation was discarded. Paths of cited files helped
+determine which repository directories to include in the study corpus.
+\item \textbf{3--7.} Five exploratory comparisons evaluated preliminary study
+artifacts. Two inspected question text, one compared artifacts with evidence
+and rubric weights, and two collected answers on subsets of 42 and 27 questions.
+The distinct questions answered by an exploratory system numbered 62.
+These artifacts were subsequently discarded.
+\item \textbf{8--10.} We reran the baselines with the final tools and newly
+written guides at two reasoning efforts, using the default effort for the
+reported comparison. We evaluated an earlier supervised model, recitation,
+and distillation with five-call trajectories at the first two budgets.
+\item \textbf{11--12.} Twenty-call evaluation revealed a 13-point deficit for
+the adapter trained with five-call continuations. We developed the longer
+condition on Commerce and OpenBot and fixed the procedure. We paused the
+twelfth evaluation before reading or grading answers. After the controls
+and third-stage decision, we resumed the same procedure, retaining 737
+ungraded Commerce and OpenBot responses and 303 twenty-call teacher
+records on DSPy and OpenClaw.
+\end{itemize}
+
+We explored all four repositories before concentrating on Commerce and OpenBot.
+During the pause we analyzed 7,800 previously graded responses.
+Although we used no evaluation requests, rubrics, or grades as training targets,
+the 200 questions informed development. We ran the selected method once on the
+released questions. Only the 100 controls received the full set of search
+and decoding comparisons. Pretraining may include public questions or code.
+
+\clearpage
+\subsection{Agent and grader}
+\label{app:harness}
+
+\paragraph{Repository access.}
+All agents operate on the same checkout. We hide the top-level \texttt{docs}
+directory on DSPy, following StudyBench. A file read returns at most 200 lines.
+We clip tool output at 8,000 characters before adding a truncation notice. The system prompt specifies
+the repository, tools, and remaining allowance at the start of the task. It asks
+for a precise answer and, when code is requested, a complete runnable example
+using the repository's APIs. At the call limit we disable tools and request a
+final answer. An earlier response without a tool call ends the episode.
+
+The cheatsheet writer sees the task genre and can use the same three tools.
+When it stops early, the agent receives a reminder of the number of calls left.
+At 50 calls, it is asked to summarize useful locations, behaviors, and edge
+cases in fewer than 2,000 words. We fix one guide per repository and insert
+it between note delimiters in the system prompt on every trial.
+
+\paragraph{Generation.}
+The base model is \texttt{thinkingmachines/Inkling-2-Mini} \citep{tinker}.
+We left sampling at the server defaults, recorded in the evaluation code as
+temperature 1, nucleus probability 1, and reasoning effort 0.9.
+In the main comparisons, closed-book and five-call runs use a 65,536-token
+context. Twenty-call runs use the same weights on a one-million-token
+endpoint with at most 65,536 generated tokens per turn. The agent can
+replace old tool outputs with placeholders to make room. No such
+replacements appear in the 19,650 trial records. Table~\ref{tab:tokens}
+gives measured usage. Appendix~\ref{app:alternatives} describes an
+exception to the shorter window during development.
+
+\begin{table}[ht]
+\caption{\textbf{Token use and incomplete answers on four repositories.}
+Input, cached input, generated tokens, and calls are means per trial. Cached
+tokens are included in input. Empty and truncated responses are counts out
+of 600 per row and can overlap. The call limit is $k$.}
+\label{tab:tokens}
+\centering\small
+\setlength{\tabcolsep}{3pt}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrrrr@{}}
+\toprule
+System & $k$ & Input & Cached & Generated & Calls & Empty & Truncated \\
+\midrule
+\rows{tokens}
+\bottomrule
+\end{tabular*}
+\end{table}
+
+The cheatsheet's closed-book answers are particularly sensitive to the context
+limit. Of 600 trials, 216 are truncated and 118 return no visible text.
+We keep all of them and score the visible prefix when one is available.
+Among trials with a visible answer, the cheatsheet and base model score
+34.5 and 34.3. Most of their closed-book score difference comes from the
+empty answers. The guide adds about 5,600 input tokens per closed-book
+trial, while generation increases by about 13,100 tokens.
+
+\paragraph{Sensitivity to the guide.}
+For Commerce and OpenBot we have two more 50-call guides per repository.
+We used each pair on the 162 development questions, with three trials per
+question. In order of generation, closed-book scores were 36.05, 32.83,
+and 32.27. At five calls they were 65.58, 61.07, and 61.04. Relative to
+the first pair, the five-call differences were $-4.51$ $[-6.91,-2.05]$
+and $-4.54$ $[-7.14,-1.69]$ using 4,000 paired draws of questions within
+repositories. The main comparison uses the original guides throughout.
+Its intervals condition on that draw and do not capture variation across guides.
+
+\paragraph{Grading and pairing.}
+The judge receives the request, final answer, reference solution, weighted
+claims, and cited source excerpts. It has no access to the system label,
+the search trajectory, or the cost. For claim $i$ with weight $a_i$ and
+credit $r_i\in\{0,0.5,1\}$, the score is $\sum_i a_i r_i$, with $\sum_i a_i=100$.
+The unit of resampling is the question. We pair the three-trial means across
+conditions, with no assumption that a particular random generation in one
+system is paired with a generation in another. We retain truncated trials
+and report exploratory intervals without a multiple-comparison correction.
+
+\clearpage
+\section{Study data and optimization}
+\label{app:study}
+
+\subsection{Constructing practice conversations}
+
+\begin{table}[ht]
+\caption{\textbf{Archived study material.} We count recorded attempts, including
+multiple solutions per question. Retention precedes filtering individual turns.
+A retained trajectory can supply zero, one, or two examples. The OpenBot
+question archive grew after stage~1.}
+\label{tab:material}
+\centering\small
+\setlength{\tabcolsep}{2pt}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrr@{}}
+\toprule
+ & Commerce & OpenBot & DSPy & OpenClaw \\
+\midrule
+\rows{material}
+\bottomrule
+\end{tabular*}
+\end{table}
+
+\paragraph{Source selection.}
+We build a graph of definitions and references over the selected directories.
+Commerce covers the common package, shopping agent, merchant agent, examples,
+and tests. OpenBot covers \texttt{server} and \texttt{shared}, DSPy covers
+\texttt{dspy} and \texttt{tests}, and OpenClaw covers \texttt{src} and
+\texttt{extensions}. The note writer uses non-test units from files of at least
+30 lines, splitting at definition boundaries to keep each unit within 400 lines
+where possible. It requests roughly one fact per 25 lines, bounded between
+four and twelve. Each fact names a symbol and a line range. The corresponding
+developer scenario avoids giving away the names of files or functions.
+
+\paragraph{Practice generation.}
+Starting from one unit, we select up to two neighbors in other files by cross-file
+reference count. A wider variant adds neighbors of the growing group until it
+reaches five units or exhausts the available space. Later rounds prompt the
+writer to cover lines missed in earlier rounds. Training in stage~1 uses
+questions from rounds 1 and 2. Stage~2 draws on later rounds, excluding
+five-call problems from the twenty-call set. Commerce uses rounds 3, 5, and
+6 for teaching, with round~4 reserved for development checks.
+
+\paragraph{Working through a problem.}
+We show the base model the code around the annotated evidence and allow
+additional reads. It can revise an unsuccessful program twice using the error
+message. We check imports, reject trivial assertions, and ask for an explanation
+after a successful run. For some closed-book examples, we rewrite the explanation
+from the recalled facts and the same program. The checks evolved during data
+collection. The final filter requires two substantive assertions and checks
+that every instrumented assertion runs.
+
+We also perturb the cited lines. Each pass tests up to six mutations,
+stopping when a failure is traced to a program check. A separate pass can
+target the file with the most cited lines. Of 4,845 retained solutions, we
+classified 4,384 as failing at a program check and 459 as failing in another
+way on modified code. Two early Commerce solutions had no testable mutation.
+The 10,888 recorded attempts exclude episodes with no answer.
+
+\paragraph{Recall targets.}
+We rank facts by line overlap with the evidence, select up to six, and order
+them by file and location. For search we construct a first turn of up to five
+reads centered on relevant definitions, folding in useful additional reads
+when teaching a full solution. In a Commerce problem about disabling merchant
+operations, the target connects \texttt{build\_merchant\_config} to
+\texttt{MerchantAgentConfig}. The notes describe each switch. The program
+tests which read, write, and pending-change tools remain available.
+
+\clearpage
+\subsection{Filtering and training}
+\label{app:training}
+
+\paragraph{Repository-specific choices.}
+Only the first stage on OpenBot uses an extra filter for failed reads,
+vacuous tests, and solutions insensitive to changes in the main evidence file.
+It retains 1,395 of 1,674 passing attempts across 866 questions. Here the
+closed-book targets name only locations from the annotated evidence. We
+rebuild the examples for stage~2 without this filter, taking the first passing
+solution for each of 1,018 questions. The exact stage~1 snapshot of the
+OpenBot question pool was not saved. Table~\ref{tab:training} reports the
+logged training counts.
+
+For OpenClaw we rank 5,770 non-test units by the number of distinct files
+referring to their file. Of the top 1,500, 1,490 have notes. We use the first
+three facts from each of these (4,470 facts) and train on summaries in both
+directions for all 5,732 units with notes. We generate practice problems
+around 400 starting units in 794 distinct groups and use at most one
+passing solution per question.
+
+\paragraph{Teacher selection.}
+We reject openings with no calls or too many. Per-turn limits are 16,000
+tokens for students and 56,000 for teachers (effort 0.99), subject to context
+length. The practice grader gives each claim equal weight and assigns zero,
+half, or full credit. It reads the first 16,000 characters of a completed
+answer. Among retained pairs, 346 teacher answers and one student answer
+exceed this limit. The teacher outscores the student in 2,456 cases and
+ties in 1,072. In 47 cases only the teacher has a grade. The separate
+program checks pass for 302 teacher answers and 511 student answers.
+They require an admissible program, repository imports and successful
+execution. We select these trajectories by grade alone once the teacher
+has completed an answer.
+
+\paragraph{Supervised tokens.}
+We keep search turns up to the first invalid move. We consider a reasoning
+target only after the teacher exhausts its calls. In 227 retained trajectories
+it answers earlier. We stop the prefix at a draft, planning paragraph, or
+8,000 characters and reject short, repetitive or inconsistent prefixes.
+At least 600 characters must remain after discounting quotations from the
+request. Applying these rules to the archive yields 2,663 search examples
+and 1,499 reasoning examples before the sequence length filter. Of the
+3,575 retained trajectories, 574 supply neither example.
+
+\begin{table}[ht]
+\caption{\textbf{Training resources.} Examples include repetitions per epoch. Totals span three
+epochs, counting masked tokens at \$0.75 per million tokens \citep{tinker}.}
+\label{tab:training}
+\centering\small
+\setlength{\tabcolsep}{3pt}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}llrrrrr@{}}
+\toprule
+Repository & Stage & Examples & Steps & Hours & Tokens (M) & USD \\
+\midrule
+\rows{training}
+\bottomrule
+\end{tabular*}
+\end{table}
+
+\paragraph{Optimization.}
+We train rank-32 adapters on attention, feedforward, and output projections
+with Adam and linear decay to a tenth of the initial learning rate
+(Table~\ref{tab:training}, Figure~\ref{fig:loss}). We use seed 1 for Commerce
+and 0 elsewhere. Stage~1 starts at $4\times10^{-4}$ with batches of 128,
+repeating short recall and search openings three times per epoch.
+Stage~2 resumes at $2\times10^{-4}$ with up to 120,000 tokens per batch.
+We mix in earlier tasks once per epoch, excluding full answers after tool
+results. The two stage~2 runs start from the same checkpoint in each repository.
+The five-call run limits examples to 40,000 tokens and processes 190.34 million
+tokens in 1,613 steps across repositories. The run with both budgets raises
+the limit to 60,000 and processes 298.24 million tokens in 2,612 steps.
+
+\clearpage
+\begin{figure}[ht]
+\centering
+\input{figures/fig_loss.tex}
+\caption{\textbf{Training loss per supervised token.} A trailing mean over at
+most 15 steps restarts at the transition to distillation (dashed line), when
+the targets change. The vertical axis is logarithmic.}
+
+\label{fig:loss}
+\end{figure}
+
+\subsection{Cost of preparation}
+\label{app:preparation}
+
+At uncached list prices, the eight training runs cost \$555.11
+(Table~\ref{tab:training}). Adding recorded generation of notes, practice
+questions, and student and teacher trajectories gives \$798.78 in total.
+The estimates are \$147.75 for Commerce, \$217.07 for OpenBot, \$119.75 for
+DSPy, and \$314.20 for OpenClaw. Preparing the four 50-call guides separately
+would cost \$1.07. These are illustrative charges. The study estimate includes
+unused questions and omits unrecorded work on solutions, grading, and retries.
+
+\begin{table}[ht]
+\caption{\textbf{Recovery of recorded study costs on the controls.}
+Savings are the base agent's cost minus the adapter's in USD per 1,000
+answers. We divide study cost by the estimated saving per request and
+show the break-even count only when the paired 95\% interval for savings is positive.}
+\label{tab:preparation}
+\centering\small
+\setlength{\tabcolsep}{3pt}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}l rr rr@{}}
+\toprule
+ & \multicolumn{2}{c}{Commerce} & \multicolumn{2}{c}{OpenBot} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}
+Comparison & Savings [95\% CI] & Requests & Savings [95\% CI] & Requests \\
+\midrule
+\rows{preparation}
+\bottomrule
+\end{tabular*}
+\end{table}
+
+We charge \$0.15 per million input tokens and \$0.50 per million generated
+tokens \citep{tinker}, ignoring caching and pricing free endpoints as paid.
+Table~\ref{tab:preparation} first fixes the policy, letting scores differ.
+The last two rows minimize cost at 50 points per repository as in
+Appendix~\ref{app:target}, refitting the policy mix at these prices in each
+resample. We assume a fixed repository and request distribution. Neither
+search tool in this comparison requires the base agent to study.
+
+\clearpage
+\section{Expertise and sensitivity to inference cost}
+\label{app:metric}
+
+\subsection{A worked example}
+
+On the StudyBench axis $x=\log_{10}(c/3000)$, $x\geq 0$, the density
+$(\ln 10)10^{-x}$ assigns tail mass $3000/c$ to costs at or above $c$.
+Equation~\ref{eq:expertise} integrates the best affordable score exactly
+between measured costs. As a check, at costs of 5, 10, 20, and 100 thousand
+tokens and scores of 10, 20, 30, and 40, the calculation gives 10.8, matching
+the worked example in \citet{li2026studying}.
+
+On Commerce, the adapter's closed-book, five-call, and twenty-call answers
+cost 3,592, 32,076, and 76,148 tokens. The corresponding tail weights are
+approximately 0.835, 0.094, and 0.039. Using rounded values,
+\[
+  \E{3} \simeq 32.3(0.835-0.094)+56.9(0.094-0.039)+74.1(0.039) \simeq 29.9.
+\]
+The base agent spends 28,447 tokens for five calls and 34,812 closed book.
+Its five-call score of 48.7 exceeds its closed-book score of 38.1. Its best
+affordable mean therefore remains at 48.7 until 93,191 tokens, when it can
+reach 78.7. The resulting area is 6.1 (Figure~\ref{fig:area}).
+
+\begin{figure}[ht]
+\centering
+\input{figures/fig_area.tex}
+\caption{\textbf{Expertise on Commerce.} The horizontal coordinate is $1-w(c)$.
+A policy that costs more than the available budget earns no credit at that
+budget. Integrating the step function on this transformed axis gives
+$\E{3}$ directly.}
+\label{fig:area}
+\end{figure}
+
+\begin{table}[ht]
+\caption{\textbf{Expertise with closed-book answers excluded.} Each system
+retains its original five- and twenty-call policies. The last column gives
+paired differences with 95\% intervals.}
+\label{tab:tools}
+\centering\small
+\setlength{\tabcolsep}{3pt}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}l rrr r@{}}
+\toprule
+Questions & Base & Cheatsheet & Adapter & Adapter $-$ base \\
+\midrule
+\rows{tools}
+\bottomrule
+\end{tabular*}
+\end{table}
+
+Table~\ref{tab:tools} removes the closed-book policy in every repository
+and integrates the remaining two points. The base agent's closed-book
+policy never improves on its cheaper five-call policy in these sets.
+The adapter loses 23.5 expertise points on the four repositories, 18.4 on
+StudyBench, and 19.3 on the controls. This calculation asks how the ranking
+changes for a user who requires tool access. It differs from $\E{2}$, which
+omits twenty calls and retains the closed-book policy.
+
+For released StudyBench the 30 DSPy and 20 OpenClaw questions contribute in
+a 3:2 ratio to pooled mean scores and costs. Each repository contributes
+one half to expertise. In particular, computing expertise once on the pooled
+costs and scores in Table~\ref{tab:main} would give a different answer.
+
+\clearpage
+\subsection{Separating the contributions of cost and score}
+
+Let $F(C,S)$ denote expertise for costs $C$ and scores $S$. Moving from base
+($b$) to adapter ($a$), we average the cost contribution over both orders of substitution,
+\begin{align}
+ \Delta_C
+ &= \tfrac12\big[F(C_a,S_b)-F(C_b,S_b)+F(C_a,S_a)-F(C_b,S_a)\big], \\
+ \Delta_S
+ &= F(C_a,S_a)-F(C_b,S_b)-\Delta_C .
+\end{align}
+We recompute the best affordable scores within each repository and bootstrap
+sample. The mixed costs and scores in Table~\ref{tab:decomp} are hypothetical.
+
+\begin{table}[ht]
+\caption{\textbf{Contributions to the expertise difference.} The two components sum
+to the total before rounding. Tools excludes the closed-book policy. Brackets
+give paired 95\% intervals.}
+\label{tab:decomp}
+\centering\small
+\setlength{\tabcolsep}{2pt}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}llrrr@{}}
+\toprule
+Questions & Policies & Total & Cost & Score \\
+\midrule
+\rows{decomposition}
+\bottomrule
+\end{tabular*}
+\end{table}
+
+\subsection{Input charges and the anchor}
+
+The first five rows of each block in Table~\ref{tab:weights} fix the anchor
+at 3,000. The cache discount charges 0.30 per uncached input token and 0.03
+per cached token, relative to generation. The last four rows fix the input
+weight at $1/6$ and replace 3,000 in $w(c)$ with the stated anchor. All
+policies below the anchor receive unit tail weight.
+
+\begin{table}[ht]
+\caption{\textbf{Sensitivity of $\E{3}$ to token accounting and budget weights.}
+The first row uses the cost convention of \citet{li2026studying}. Models, call limits, and graders differ.}
+\label{tab:weights}
+\centering\small
+\setlength{\tabcolsep}{2pt}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrr r@{}}
+\toprule
+Assumption & Base & Cheatsheet & Adapter & Adapter $-$ base [95\% CI] \\
+\midrule
+\rows{weights}
+\bottomrule
+\end{tabular*}
+\end{table}
+
+\clearpage
+\subsection{Equal weight per doubling of the budget}
+\label{app:log}
+
+In \emph{Scaling Proactive Compute}, \citet{talaei2026proactive} vary the
+budget for reasoning and tool use before a separate answer call of up to
+8,192 generated tokens. They integrate scores by the trapezoid rule on
+a logarithmic axis. We adopt their equal weight per doubling.
+We retain the observed mean costs from Equation~\ref{eq:cost}, including
+input tokens, and integrate the same step function used for $\E{3}$.
+Thus the only change to Equation~\ref{eq:expertise} is the budget distribution.
+For a log-uniform budget between $L=3{,}000$ and $U$ the tail probability is
+\[
+ w_{\log}(c)=\min\left\{1,\max\left\{0,
+       \frac{\log(U/c)}{\log(U/L)}\right\}\right\}.
+\]
+We use six doublings because $192{,}000$ is the first upper endpoint in
+this sequence above every repository-level mean policy cost. Four and
+five doublings show how sensitive the results are to the upper endpoint.
+These estimates do not measure performance under a forced generation budget.
+
+\begin{table}[ht]
+\caption{\textbf{Equal weight per doubling of the budget.} The difference is
+the adapter minus the base model. The final column subtracts the original
+$\E{3}$ difference from this log-uniform difference in each paired draw.}
+\label{tab:log}
+\centering\small
+\setlength{\tabcolsep}{2pt}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrrr@{}}
+\toprule
+Questions & $U$ & Base & Cheatsheet & Adapter & Difference [95\% CI] & Change [95\% CI] \\
+\midrule
+\rows{log_budgets}
+\bottomrule
+\end{tabular*}
+\end{table}
+
+Extending the upper endpoint reduces the adapter's lead on the released
+questions (Table~\ref{tab:log}). It declines from 8.4 points
+with four doublings to 3.4 with six. The base agent can afford a twenty-call policy
+on both released repositories at 69,000 tokens. Additional weight above
+that threshold favors the base agent.
+
+\subsection{Varying the minimum budget}
+
+\begin{figure}[ht]
+\centering
+\input{figures/fig_anchor.tex}
+\caption{\textbf{Sensitivity to the minimum budget.} We subtract the base
+model's expertise from the adapter's at each minimum. The blue curves
+recompute Equation~\ref{eq:expertise} continuously from the observed policy
+means. Points and bars give estimates and paired 95\% intervals at six
+settings. The dashed line marks 3,000 weighted tokens.}
+\label{fig:anchor}
+\end{figure}
+
+At a minimum below every measured policy cost, expertise increases in
+proportion to that minimum for every system. Once the minimum exceeds a
+policy's mean cost, that policy is affordable over the entire remaining
+distribution. This happens first for the adapter's closed-book answers.
+As the minimum rises further, the base agent's five-call scores receive
+more weight. The difference eventually favors the base agent on all
+three sets (Figure~\ref{fig:anchor}).
+
+\clearpage
+\section{Results by repository}
+\label{app:individual}
+
+\begin{table}[ht]
+\caption{\textbf{Performance at each call limit.} The first four blocks use
+questions constructed for this study. The last two use released questions on
+the same DSPy and OpenClaw snapshots. Cost is in thousands of weighted tokens.
+Brackets report 95\% intervals for $\E{3}$.}
+\label{tab:full}
+\centering\small
+\setlength{\tabcolsep}{2pt}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}l rr rr rr rr@{}}
+\toprule
+ & \multicolumn{2}{c}{Closed book} & \multicolumn{2}{c}{5 calls} &
+ \multicolumn{2}{c}{20 calls} & \multicolumn{2}{c}{Expertise} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}\cmidrule(l){8-9}
+System & Score & Cost & Score & Cost & Score & Cost & $\E{2}$ & $\E{3}$ [95\% CI] \\
+\midrule
+\rows{full}
+\bottomrule
+\end{tabular*}
+\end{table}
+
+Table~\ref{tab:full} shows the extent of the variation hidden by the pooled
+results. OpenBot is the only repository on which the adapter's closed-book
+mean exceeds that of the base agent on our four-repository set. It is also
+the only one where the adapter outperforms the cheatsheet at five calls.
+OpenClaw has the largest repository and the most limited training coverage.
+On its 50 questions the adapter trails the base agent at all three call
+limits. Repository size, training coverage, and task composition vary
+together, so we cannot distinguish their effects.
+
+\begin{table}[ht]
+\caption{\textbf{Expertise difference by minimum budget.} Adapter minus base
+at each anchor in weighted tokens. Brackets give paired 95\% intervals for
+the two larger anchors.}
+\label{tab:anchors}
+\centering\small
+\setlength{\tabcolsep}{2pt}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrr@{}}
+\toprule
+Repository & 1,000 & 3,000 & 10,000 & 30,000 \\
+\midrule
+\rows{anchors}
+\bottomrule
+\end{tabular*}
+\end{table}
+
+\clearpage
+\begin{table}[ht]
+\caption{\textbf{Paired differences by repository.} Each entry subtracts the
+named reference from the final adapter. The first three columns of differences
+use rubric points and the last uses expertise. A 5-call teacher denotes
+distillation using only five-call continuations. The pooled row combines
+the four project repositories. StudyBench combines the two released sets.
+Intervals are paired over questions.}
+\label{tab:diff}
+\centering\small
+\setlength{\tabcolsep}{2pt}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrr@{}}
+\toprule
+Reference & Closed book & 5 calls & 20 calls & $\E{3}$ \\
+\midrule
+\rows{diff}
+\bottomrule
+\end{tabular*}
+\end{table}
+
+\paragraph{Released questions.}
+The adapter's expertise gain over the base agent is 21.9 on DSPy and 7.9 on OpenClaw. The mean differences in score are
+negative for both at each budget. With only 20 or 30 questions, the intervals
+in Table~\ref{tab:diff} also admit positive differences for several conditions.
+The evidence for lower average score is clearest at twenty calls when pooling
+the released questions.
+
+\paragraph{The cheatsheet comparison.}
+For the four repositories the cheatsheet changes the base model's average
+score by $-6.1$ points $[-7.8,-4.2]$ without tools, $+7.0$ $[4.5,9.5]$ with
+five calls, and $-0.6$ $[-2.2,1.1]$ with twenty. On the released questions
+the differences are $+5.0$ $[0.8,9.0]$, $+3.9$ $[-1.5,9.2]$, and
+$+2.3$ $[-1.9,6.6]$. Thus the lower closed-book mean with the guide in the
+four-repository set does not carry over to the released questions. The
+guide's expertise remains below that of the respective base model throughout
+Table~\ref{tab:full}.
+
+\paragraph{Variation with the anchor.}
+Table~\ref{tab:anchors} shows how the four-repository average difference of
+$-1.8$ at 30,000 tokens combines opposing effects. The adapter still leads
+on OpenBot but trails by about eleven points each on DSPy and OpenClaw.
+On the released OpenClaw questions, the difference already favors the base
+agent at 10,000 tokens.
+
+\clearpage
+\section{Additional controls on Commerce and OpenBot}
+\label{app:controls}
+
+\subsection{Construction and selection of the 100 questions}
+
+GPT-6.2~Astra wrote 192 drafts in separate checkouts before final model
+selection. We fixed the study material, checkpoints, selection rules, and
+primary index comparison before evaluating the agents on this reserve.
+
+\paragraph{Reference checks.}
+Offline checks accepted 96 Commerce and 76 OpenBot programs. We repaired
+a dependency import in 18 OpenBot programs without changing requests or
+assertions. GPT-6.1~Terra reviewed the request, reference, rubric, cited
+code, and execution result without candidate answers. After four failed
+Commerce pilots we excluded those items and gave reviewers more surrounding
+code. No human adjudicated these reviews.
+
+\paragraph{Selection criteria.}
+We required two or more files, splitting each claim's weight evenly across
+its spans and allowing at most 95 points per file. Score thresholds were
+at least 85 for the reference, at most 25 for an unrelated reference, and at
+most 40 for a repository-blind answer. From 68 eligible Commerce and 65 OpenBot
+items we chose 50 each, cycling over the least represented of 12 topics per
+repository with deterministic tie-breaking. Two selected questions could
+share at most 60\% of the smaller set of cited lines.
+
+\paragraph{Prior exposure.}
+No request appeared in the study material. Word-trigram Jaccard similarity
+with development or practice questions never exceeded 0.043. Yet 36 questions
+shared over 60\% of the smaller set of cited lines with a development question.
+On the other 64 (30 Commerce, 34 OpenBot), the five-call training gain was
+12.76 points $[8.70,16.84]$. Expanding the adapter's index added 10.25
+$[6.46,14.22]$. Here and in the next subset we weight repositories equally.
+
+\paragraph{Repository-blind prediction.}
+Blind answers used for selection averaged 1.76 points and often declined to
+predict behavior. After selection we asked Terra to predict even when
+uncertain. The mean rose to 40.7 $[38.5,42.8]$. Effort, prompt, and selection
+differ, and Terra differs from our agent. On the 46 questions still scoring
+at most 40 (26 Commerce, 20 OpenBot), the training gain was 15.79
+$[10.56,21.04]$ and expansion added 11.65 $[6.57,17.17]$ at five calls.
+
+\subsection{Planned comparisons and grading stability}
+\label{app:plan}
+
+At five calls, expansion adds 8.75 points $[4.46,13.04]$ on Commerce and
+11.52 $[6.54,16.76]$ on OpenBot for the adapter. The pooled gain of 10.14
+clears both thresholds (estimate at least three, lower 95\% endpoint above
+zero). Resampling topics within repositories gives $[6.63,13.59]$. Against
+standard tools the gain is 8.76 $[5.56,11.96]$. Regrading the first trial for
+each question and index changed the first-trial gain from 12.38 to 12.74.
+The 200 absolute changes average 3.24 points. We use the original grades.
+
+\paragraph{Retention of development performance.}
+At five calls the adapter with expanded search scored 77.81 on the 162
+development questions. We required a lower 95\% endpoint above 72.81 to
+conclude that performance was within five points of this reference.
+The observed score was 60.27 $[56.62,63.80]$. Independent resampling gives a change of
+$-17.55$ $[-21.84,-13.37]$. The new questions average 16.19 cited spans and 7.90 claims,
+up from 10.38 and 5.81, with roughly twice as much reference text.
+
+Five-call scores fell by 13.66 to 20.41 points across all seven configurations.
+The gain from index expansion with the adapter was 7.31 points in development
+and 10.14 on the controls, a change of $+2.83$ $[-1.35,6.99]$.
+We resample questions independently across sets, retaining the original
+83 to 79 weighting in development and equal repository weights for the controls.
+
+\paragraph{Training and access.}
+With standard tools at five calls the adapter gains 9.53 points on Commerce
+and 17.59 on OpenBot over the base agent. Its lead over the cheatsheet is
+2.71 $[-0.86,6.31]$ with opposite signs across repositories. We emphasized
+comparisons between agents with the same index after seeing five-call scores.
+
+At twenty calls the adapter with standard tools misses the three-point
+noninferiority criterion against both the base agent ($-3.5$ $[-6.0,-0.9]$)
+and cheatsheet ($-5.6$ $[-8.1,-3.1]$). Giving only the adapter expanded
+search changes the gaps to $-0.20$ $[-2.62,2.32]$ and $-2.33$ $[-4.96,0.43]$.
+Only the first lower endpoint exceeds $-3$. These last two comparisons vary
+both training and access.
+
+\clearpage
+\subsection{Source retrieval and query expansion}
+\label{app:index}
+
+We divide readable tracked files of at most 1.5 MB into disjoint 15-line
+windows. The source index ranks code and paths by BM25
+\citep{robertson2009bm25} with $k_1=1.2$ and $b=0.75$, retaining whole
+identifiers and their components. The expanded index adds facts, developer
+situations, and practice questions to all windows that overlap their
+annotated lines. It includes 788 facts and 5,324 questions on Commerce
+and 1,996 facts and 6,804 questions on OpenBot. Some questions come from
+later rounds than those used to train the adapter.
+
+Both prompts describe the index as a notebook written during study.
+We query it with the entire request, charging one call without generating
+tokens. The agent receives up to 8,000 characters including locations
+for further reads. It can revise its query or use the other tools.
+Neither index reveals practice solutions or rubric points.
+
+\begin{table}[ht]
+\caption{\textbf{Retrieval with the original request as the query.}
+Entries are the percentages of cited spans with at least half their lines
+shown. The first four numeric columns refer to the first page. The difference
+subtracts full expansion in each paired resample. The final column accumulates
+five pages for the same query, without a model choosing later actions.}
+\label{tab:retrieval}
+\centering\small
+\setlength{\tabcolsep}{2pt}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrr@{}}
+\toprule
+Index & Commerce & OpenBot & Mean & Difference [95\% CI] & Pages 1--5 \\
+\midrule
+\rows{retrieval}
+\bottomrule
+\end{tabular*}
+\end{table}
+
+We replay each request with the original ranking and page construction.
+In one variant we restrict the source index to non-test code in the study
+directories (Python on Commerce and TypeScript on OpenBot). In another we
+limit expansion to notes and the first two rounds of questions. To test whether it matters
+where the annotations appear, we rotate them as a group among annotated
+windows in each file or shuffle them across locations within annotation
+type. We average three seeds per question before resampling. With practice
+questions alone, first-page coverage is 0.61 percentage points below full
+expansion $[-1.57,0.21]$ (Table~\ref{tab:retrieval}).
+
+\paragraph{Files without annotations.}
+On average, 97.9\% of reference spans occur in files with notes. We hash
+paths into four groups and remove annotations for one group at a time,
+keeping all source windows. We score each span only when its file lacks
+annotations. None of the 1,619 spans appears in the first five pages.
+Spans of one question can come from different runs, so this diagnostic
+cannot give the coverage of a single index.
+
+\paragraph{Do individual annotations help answer questions?}
+On the 100 controls we have answers only for the source and fully expanded
+indexes. An earlier development experiment varied the annotations separately.
+It used the base agent, charging the same first search against a five-call
+limit. On these questions the practice-question index outscored the notes
+index by 2.55 points $[0.30,4.82]$. Adding notes to practice questions
+gave another 1.45 points $[-0.06,2.96]$ (Table~\ref{tab:dev-retrieval}).
+
+\begin{table}[ht]
+\caption{\textbf{Five-call answers on 162 development questions.} We average
+three trials per question for each index (1,944 responses). Cost is in
+weighted tokens. Differences from source alone use 4,000 paired draws of
+questions within repositories, weighting each question equally. The source
+and full rows also enter the comparison with development in Appendix~\ref{app:plan}.}
+\label{tab:dev-retrieval}
+\centering\small
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrr@{}}
+\toprule
+Search index & Base score & Mean cost & Difference [95\% CI] \\
+\midrule
+\rows{dev_retrieval}
+\bottomrule
+\end{tabular*}
+\end{table}
+
+\clearpage
+\subsection{Alternative closed-book policies}
+\label{app:short}
+
+We append the following instruction to the closed-book system prompt
+and initially leave the generation limit unchanged.
+
+\begin{quote}
+Be concise. You have no tools. Keep reasoning brief and leave space for a complete final
+answer. Aim for under 500 tokens of reasoning and 1,000 tokens of answer. Prioritize the
+requested checks and code. Skip preambles, repeated context, and optional alternatives.
+\end{quote}
+
+For the capped variant, a prompt of $i$ tokens allows $3000-\lceil i/6\rceil$
+generated tokens, including hidden reasoning. The visible-start policy adds
+two format tokens to initiate visible text and counts them as input.
+After the blind forecast in Appendix~\ref{app:controls}, but before examining
+new \model{} scores, we added an exploratory variant. It retains the visible
+start and cap and appends the following instruction.
+
+\begin{quote}
+Treat the request as a forecasting exercise. Give your best concrete prediction for every
+requested case, including exact values, identifiers and the rules you expect. State one result
+per case even when uncertain. Label uncertain predictions as guesses. Include the requested
+program using your best estimates of the real APIs. Do not claim that you ran it.
+\end{quote}
+
+\begin{table}[ht]
+\caption{\textbf{Individual closed-book policies on the 100 control questions.}
+Cost here is in weighted tokens, with no scaling. Empty counts responses
+without visible text out of 300. Table~\ref{tab:cheap} shows the cumulative
+effect of adding these policies.}
+\label{tab:policies}
+\centering\small
+\setlength{\tabcolsep}{2pt}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}l rrr rrr rrr@{}}
+\toprule
+ & \multicolumn{3}{c}{Base} & \multicolumn{3}{c}{Cheatsheet} &
+ \multicolumn{3}{c}{Adapter} \\
+\cmidrule(lr){2-4}\cmidrule(lr){5-7}\cmidrule(l){8-10}
+Policy & Score & Cost & Empty & Score & Cost & Empty & Score & Cost & Empty \\
+\midrule
+\rows{policies}
+\bottomrule
+\end{tabular*}
+\end{table}
+
+The hard limit produces many empty baseline responses
+(Table~\ref{tab:policies}). Once we allow an immediate visible start,
+all systems return text. Under the prediction instruction the base agent
+scores 20.4 at a cost of 2,111 tokens. Its default score of 27.4 is higher,
+but costs thirteen times as much. The alternate policies are available to
+every system. Fitting the best affordable policy to these same questions
+makes this an optimistic sensitivity analysis. To quantify the reduction,
+we subtract the final adapter--base gap from the original gap within each
+paired bootstrap sample and divide by the original gap. The absolute reduction
+is 16.7 expertise points $[13.7,18.8]$.
+
+\clearpage
+\subsection{Program execution and identifier recall}
+\label{app:execution}
+
+We extract the last code-marked fenced block, falling back to the last
+fenced block. A program must contain a recognized import from the repository
+and satisfy the static rules of the practice environment before execution.
+A passing run must exit successfully, write nonempty standard output,
+and print no assertion failure or Python traceback. Table~\ref{tab:exec} counts each failed extraction,
+rejected import, or runtime failure in the denominator.
+
+\begin{table}[ht]
+\caption{\textbf{Execution on the 100 controls.} Each row represents
+300 responses. \emph{Full} counts answers with 100 rubric points.
+\emph{Eligible} counts programs admitted to execution. \emph{Both} counts
+answers that earn full credit and pass execution. The adjusted score
+assigns zero to every response that
+fails the check and keeps the rubric score otherwise.}
+\label{tab:exec}
+\centering\small
+\setlength{\tabcolsep}{3pt}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}rllrrrrrr@{}}
+\toprule
+Calls & Search & System & Score & Full & Eligible & Passed & Both & Adjusted score \\
+\midrule
+\rows{exec}
+\bottomrule
+\end{tabular*}
+\end{table}
+
+\paragraph{Execution under common search.}
+With standard tools the adapter increases the fraction of all responses
+passing by 16.00 percentage points $[11.00,21.33]$ at five calls and
+12.33 $[7.00,18.00]$ at twenty. With the expanded index the base agent
+earns more rubric credit at both budgets, yet the adapter passes more
+often by 7.00 points $[2.67,11.67]$ and 16.00 $[10.33,21.67]$, respectively.
+
+\paragraph{Agreement with full credit.}
+Across 5,100 responses in these 17 conditions, 152 earn full rubric credit.
+Of those, 47 reach execution and 33 pass. The other 105 fail extraction,
+import recognition, or static checks. The screen is sensitive to packaging
+conventions.
+For instance, it rejects modifications to the Python import path in
+Commerce and expects OpenBot imports to be relative to the repository root.
+Either rule can exclude a working program intended for a different layout.
+Conversely, a program can terminate successfully while testing only part
+of the requested behavior.
+
+\paragraph{Recall without tools.}
+We count identifiers of at least five characters with an underscore or
+a lowercase-to-uppercase transition. A target must occur in both the
+reference answer and cited code and be absent from the request, ignoring
+case and underscores in the last comparison. We average recall within
+each question, then across the 99 with at least one target. Closed book,
+the adapter recalls 45.7\%, the cheatsheet 24.4\%, and the base agent
+8.1\%. The adapter has the lowest mean closed-book score on the controls.
+
+\clearpage
+\subsection{Credit when both agents see the cited code}
+\label{app:claims}
+
+Equal coverage of source spans need not imply coverage of the same claims.
+Two agents might each see half the evidence for a question and have no
+observations in common. We therefore perform a retrospective comparison
+using the individual grades on the 790 claims in the control set.
+
+\paragraph{Matching on cited lines.}
+For each search condition and call limit, we collect the file paths and
+line numbers printed by tool calls. We use the returned text, since a long
+result can stop short of the requested range. No tool results were removed
+from the final prompts for these comparisons. A claim qualifies if every
+line of every span cited for it appeared in each of the three trials of both
+agents. This requires six observations of the evidence without assuming a
+correspondence between trial numbers. We determine eligibility from tool outputs
+and reference spans alone.
+
+\begin{table}[ht]
+\caption{\textbf{Credit on claims with all cited lines shown to both agents.}
+\emph{Questions} counts requests contributing at least one claim. \emph{Possible} is the
+mean number of rubric points available on qualifying claims. We average
+over all 100 questions, assigning zero to both agents when none qualify.
+The last column gives the paired difference in points with a 95\% interval.}
+\label{tab:claims}
+\centering\small
+\setlength{\tabcolsep}{2pt}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}rlrrrrrr@{}}
+\toprule
+Calls & Search & Questions & Claims & Possible & Base & Adapter & Adapter $-$ base \\
+\midrule
+\rows{claims}
+\bottomrule
+\end{tabular*}
+\end{table}
+
+\paragraph{Contribution to the score difference.}
+Under standard access at twenty calls, the 348 qualifying claims carry
+44.22 of the 100 points available per question (Table~\ref{tab:claims}).
+The base model earns 37.53 of these points and the adapter earns 35.82.
+The gap on these claims accounts for 1.72 points of the 3.49-point
+difference in the overall score. Each contribution comes from averaging
+the three grades per claim and summing with the original rubric weights.
+With $J_q$ the qualifying claims for question $q$, $a_{qi}$ their weights
+and $\bar r_{qi}$ the three-trial mean credit, we report each agent's
+contribution and the available weight as
+\[
+  S_J = \frac{1}{100}\sum_q\sum_{i\in J_q} a_{qi}\bar r_{qi},
+  \qquad
+  W_J = \frac{1}{100}\sum_q\sum_{i\in J_q} a_{qi}.
+\]
+At five calls this comparison is less informative. Only three questions contribute under standard access.
+
+\paragraph{Share of available credit.}
+The ratio $S_J/W_J$ gives the share of available credit reported
+in Section~\ref{sec:evidence}. We recompute both numerator and denominator
+in each paired question resample. At twenty calls, the adapter trails by
+3.9 percentage points with the standard tools, 3.1 with the source index,
+and 3.6 with the expanded index. If we instead require at least half the
+lines of every cited span in all six trials, 363 claims qualify under standard
+access and the difference is $-4.3$ percentage points $[-6.7,-1.8]$.
+
+\paragraph{Interpretation.}
+A qualifying claim can depend on code outside the cited lines. The agents
+may also see different surrounding files, retrieve them in a different
+order, or reason for different amounts of time. Eligibility depends on both
+agents' searches and changes with the index. This comparison identifies
+where credit is lost. It cannot predict what either agent would have earned
+if it had been given the other agent's complete observations.
+
+\clearpage
+\section{Matching inference budgets}
+\label{app:budget}
+
+\subsection{Common mean allowance}
+
+Within a repository and a search condition, each agent has seven policies.
+Five allow no tool calls, and the other two allow five and twenty calls.
+Only the latter two policies change across search conditions. We reuse
+the same five closed-book measurements in every comparison.
+For policy means $(c_j,s_j)$ and an average allowance $B$, we solve
+\begin{equation}
+  \max_{p}\sum_j p_j s_j
+  \quad\text{subject to}\quad
+  \sum_j p_j c_j\leq B,\qquad
+  \sum_j p_j=1,\qquad p_j\geq 0 .
+  \label{eq:mixture}
+\end{equation}
+The probabilities may depend on the repository. At a vertex of this feasible
+set at most two policies have positive probability, since there are only two
+constraints besides nonnegativity. We enumerate affordable policies and
+pairs whose costs straddle $B$. Within a pair costing $c_i<B<c_j$, the
+more expensive policy gets probability $(B-c_i)/(c_j-c_i)$. We refit in
+each paired question resample. A single answer can cost more than $B$.
+
+\begin{table}[ht]
+\caption{\textbf{Estimated mean rubric credit with a common allowance.}
+The difference is the adapter minus the base model. The change is the
+difference with the indicated index minus the difference with standard
+tools, at the same allowance. Brackets give paired 95\% intervals.}
+\label{tab:mixture}
+\centering\small
+\setlength{\tabcolsep}{2pt}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}rl rrrr@{}}
+\toprule
+Allowance & Search & Base & Adapter & Difference [95\% CI] & Change [95\% CI] \\
+\midrule
+\rows{mixture}
+\bottomrule
+\end{tabular*}
+\end{table}
+
+At 20,000 tokens the source index reduces the adapter's lead by 9.68 points
+$[5.77,13.45]$ (Table~\ref{tab:mixture}). The corresponding reduction with
+the expanded index is 12.19 $[8.01,16.24]$. The cheatsheet has no indexed
+condition. Its estimated scores with standard tools are 25.5, 35.9, 51.9,
+and 68.9 at the four allowances in increasing order.
+
+\begin{table}[ht]
+\caption{\textbf{Mean rubric credit at a 20,000-token allowance by repository.}
+We fit the mixing probabilities separately for each model, search condition,
+and repository. Brackets give paired 95\% intervals.}
+\label{tab:budget_by_repo}
+\centering\small
+\setlength{\tabcolsep}{3pt}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}llrrr@{}}
+\toprule
+Repository & Search & Base & Adapter & Adapter $-$ base [95\% CI] \\
+\midrule
+\rows{budget_by_repo}
+\bottomrule
+\end{tabular*}
+\end{table}
+
+\paragraph{Example.}
+On Commerce with standard tools, the adapter's five-call policy costs
+26,873 weighted tokens and scores 49.39. Its default closed-book policy
+costs 3,432 and scores 22.83. At $B=20{,}000$, the fitted mixture uses
+five calls with probability 0.707 and answers closed book otherwise.
+It earns 41.60 points on average. The base model can afford five calls on
+95.8\% of requests and uses the closed-book prediction prompt on the rest.
+It earns 39.01 points. OpenBot accounts for most of the pooled advantage
+(Table~\ref{tab:budget_by_repo}).
+
+\clearpage
+\subsection{Inference cost at a fixed mean score}
+\label{app:target}
+
+Like \citet{talaei2026proactive}, we ask how much inference an agent
+needs to reach a given level of answer quality. We can mix complete
+policies, so we reverse the optimization in Equation~\ref{eq:mixture}.
+Within each repository we minimize $\sum_j p_j c_j$ subject to
+$\sum_j p_j s_j \geq S$, with the same seven policies and constraints on
+probabilities. We average the two minimum costs, giving each repository
+equal weight. This estimates the cost of reaching a mean score $S$ on
+each repository. Individual requests can receive any score.
+
+\begin{figure}[ht]
+\centering
+\input{figures/fig_allocations.tex}
+\caption{\textbf{Fitted policies for a mean score of 50 on each repository.}
+Each bar shows the probabilities of choosing the three call limits.
+The light segment groups the five ways to answer closed book. All bars
+use the full set of control questions for their repository.}
+\label{fig:allocations}
+\end{figure}
+
+With standard tools and a target of 50, the fitted base policy uses
+the twenty-call allowance on 28.7\% of Commerce requests and 36.2\% of
+OpenBot requests (Figure~\ref{fig:allocations}). The corresponding
+fractions for the adapter are 2.8\% and 0\%. With the source index,
+similar average costs mask different estimates by repository. At 50 points
+the adapter costs 12.3\% more $[-12.1\%,42.6\%]$ on Commerce and 17.6\%
+less $[0.4\%,30.9\%]$ on OpenBot. With the expanded index both agents can
+reach 50 by mixing closed-book and five-call answers (Table~\ref{tab:target}).
+
+\begin{table}[ht]
+\caption{\textbf{Minimum mean cost in weighted tokens on the control questions.}
+Savings are the percentage reduction in the base agent's cost with the adapter.
+Intervals use paired question resampling. The last four columns evaluate
+probabilities chosen on the other topics in the same repository.
+We report achieved scores because the constraint applies only to the
+questions used to choose probabilities.}
+\label{tab:target}
+\centering\small
+\setlength{\tabcolsep}{2pt}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}rl rrr rr rr@{}}
+\toprule
+ & & \multicolumn{3}{c}{Fitted to all topics}
+ & \multicolumn{2}{c}{Base, held out}
+ & \multicolumn{2}{c}{Adapter, held out}\\
+\cmidrule(lr){3-5}\cmidrule(lr){6-7}\cmidrule(l){8-9}
+Target & Search & Base & Adapter & Savings (\%) [95\% CI] & Cost & Score & Cost & Score \\
+\midrule
+\rows{cost_at_score}
+\bottomrule
+\end{tabular*}
+\end{table}
+
+All four exploratory targets were attainable in every repository and
+bootstrap draw. We refit probabilities in each draw. At 50 points with
+standard tools, fitting on other topics gives scores of 49.94 and 49.84
+at mean costs of 39,470 and 21,719. We describe this check below.
+
+\clearpage
+\subsection{Choosing policies on other topics}
+\label{app:heldout}
+
+The preceding estimates use the same questions for fitting and evaluation.
+We also hold out each of 12 topics in turn, fitting probabilities on the
+other 11 topics in that repository. We compute the expected score and cost
+of this mixture on the omitted questions and average over all 100 questions.
+The split applies only to policy selection. Model weights, indexes, and
+trials stay fixed. All comparisons of mixtures are exploratory.
+
+\begin{table}[ht]
+\caption{\textbf{Scores and costs on held-out topics.} The nominal allowance
+applies to the fitting questions. Mean cost can exceed it on the omitted topic
+or fall below it if spending the entire allowance would decrease the score.
+The last column gives the difference in mean scores.}
+\label{tab:heldout}
+\centering\small
+\setlength{\tabcolsep}{3pt}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}rl rr rr r@{}}
+\toprule
+ & & \multicolumn{2}{c}{Base} & \multicolumn{2}{c}{Adapter} & \\
+\cmidrule(lr){3-4}\cmidrule(lr){5-6}
+Allowance & Search & Score & Cost & Score & Cost & Adapter $-$ base \\
+\midrule
+\rows{heldout}
+\bottomrule
+\end{tabular*}
+\end{table}
+
+Table~\ref{tab:heldout} reports realized mean costs alongside scores. The
+deviations from the target are small at 20,000 tokens. At 80,000 the adapter
+with standard tools spends only 73,043, so the target represents an upper
+bound on mean spending when selecting probabilities.
+
+\subsection{A common per-response ceiling}
+\label{app:ceiling}
+
+In an exploratory experiment, we preserve the five-call search trajectory
+of each agent and regenerate only its final turn. We charge prior turns and
+the new final prompt, tell the model how much generation remains, and enforce
+a total ceiling of 20,000 weighted tokens. All histories in the six conditions
+in Table~\ref{tab:ceiling} fit this allowance. Some cheatsheet histories
+already exceed it, so that system is excluded. This procedure keeps searches
+originally made without knowledge of the final cap.
+
+\begin{table}[ht]
+\caption{\textbf{Five-call histories with a common 20,000-token ceiling.}
+The two starts differ in whether hidden reasoning precedes the visible answer.
+Costs are in thousands of weighted tokens, including the retained history.}
+\label{tab:ceiling}
+\centering\small
+\setlength{\tabcolsep}{2pt}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}ll rr rr r@{}}
+\toprule
+ & & \multicolumn{2}{c}{Base} & \multicolumn{2}{c}{Adapter} & \\
+\cmidrule(lr){3-4}\cmidrule(lr){5-6}
+Start & Search & Score & Cost & Score & Cost & Adapter $-$ base [95\% CI] \\
+\midrule
+\rows{ceiling}
+\bottomrule
+\end{tabular*}
+\end{table}
+
+With the standard start, 927 of 1,800 responses hit the limit and 709
+produce no visible text. This prompted the visible-start experiment.
+All 1,800 visible starts produce text and 443 reach the limit. In the latter condition the training advantage
+falls from 16.5 points with ordinary tools to 3.2 with the source index.
+The expanded index comparison changes from $-3.2$ under standard generation
+without a ceiling to $+5.2$ here. Although each agent faces the same upper
+bound, the adapter spends 15,500 weighted tokens to the base agent's
+11,900 with expanded search and a visible start. We exclude these reruns
+from the original expertise estimates.
+
+\clearpage
+\subsection{How much of the expertise advantage remains with shared search?}
+\label{app:policies}
+
+The five-call scores with a common source index are nearly identical
+(Table~\ref{tab:index}). This still leaves open whether the adapter
+earns more credit at other budgets. We combine the two controls by giving
+both agents the same index and the same choices for answering without
+tools. Table~\ref{tab:access-expertise} recomputes expertise under
+Equation~\ref{eq:expertise} for each set of policies.
+
+\begin{table}[ht]
+\caption{\textbf{Expertise under a common search condition on the 100 controls.}
+\emph{Tools only} allows five or twenty calls. The original three add closed book.
+The seven policies include four more closed-book options. The nine also include
+the two capped five-call policies in Table~\ref{tab:ceiling}. The same closed-book
+measurements enter each search condition.}
+\label{tab:access-expertise}
+\centering\small
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}llrrr@{}}
+\toprule
+Search & Policies & Base & Adapter & Adapter $-$ base [95\% CI] \\
+\midrule
+\rows{access_expertise}
+\bottomrule
+\end{tabular*}
+\end{table}
+
+With seven policies the advantage narrows from 3.80 points under standard
+search to 2.58 with the source index and 2.06 with the expanded index.
+The closed-book option still matters. With tools alone, the estimated
+difference is less than half a point in either direction under shared search.
+
+\begin{table}[ht]
+\caption{\textbf{Sensitivity of the fitted mixtures to two more options.}
+The first two columns of estimates give score differences at fixed mean
+allowances in weighted tokens. The last two give the percentage of base
+cost saved by the adapter at fixed scores. Positive values favor the
+adapter throughout. Brackets give paired 95\% intervals.}
+\label{tab:access-mixtures}
+\centering\footnotesize
+\setlength{\tabcolsep}{1pt}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lr rrrr@{}}
+\toprule
+ & & \multicolumn{2}{c}{Score difference} & \multicolumn{2}{c}{Cost saved (\%)} \\
+\cmidrule(lr){3-4}\cmidrule(l){5-6}
+Search & Policies & 10,000 tokens & 20,000 tokens & 50 points & 60 points \\
+\midrule
+\rows{access_mixtures}
+\bottomrule
+\end{tabular*}
+\end{table}
+
+\paragraph{Adding capped answers.}
+The cap provides an inexpensive way to use tools. With the source index
+and a mean allowance of 10,000 tokens, adding both capped options reverses
+the score difference from $+2.63$ to $-3.40$ (Table~\ref{tab:access-mixtures}).
+Fitting on other topics gives $+1.79$ and $-3.81$, respectively.
+At a target score of 50, the estimated saving under standard search exceeds
+40\% with either set of policies. With a shared source index both intervals
+include substantial savings and losses.
+
+These comparisons are exploratory. We reuse the original five-call histories
+and refit the mixtures in each paired draw, keeping the capped answers with
+the original question. The nine-policy estimates are conditional on those
+histories fitting the cap. A longer search history could exhaust it before
+the agent begins the final turn.
+
+\clearpage
+\section{Additional adaptation experiments}
+\label{app:alternatives}
+
+The experiments below informed our choice of training procedure. Several
+followed earlier results on the same questions. We report them as exploratory.
+All use the same evaluation judge.
+
+\subsection{What the adapter learns to reproduce}
+
+\begin{table}[ht]
+\caption{\textbf{Scores on the 162 development questions with standard tools.}
+Each cell uses three trials per question. The five-call teacher supplies only
+short continuations. The final adapter uses both budgets. In the last row
+we supervise 134 final answers as well. Brackets give 95\% intervals for expertise.}
+\label{tab:dev}
+\centering\small
+\setlength{\tabcolsep}{2pt}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}l rrr rr@{}}
+\toprule
+System & Closed book & 5 calls & 20 calls & $\E{2}$ & $\E{3}$ \\
+\midrule
+\rows{dev}
+\bottomrule
+\end{tabular*}
+\end{table}
+
+\paragraph{Recall targets and data volume.}
+The early supervised model in Table~\ref{tab:stages} used less practice
+material and lacked explicit recitation of facts. On 83 Commerce development
+questions, two seeds of this early model scored 24.2 and 21.9 closed book
+(three and five trials, respectively). Two recitation runs scored 30.3
+and 31.2. A later comparison with another 273 checked solutions gave 29.7
+against a reference of 32.1. Increasing note density roughly sevenfold
+gave 28.0 against the same reference. These recitation comparisons used
+five trials per question.
+
+\paragraph{Verbatim code recall.}
+In a further three epochs after recitation, we taught the agent to quote
+the relevant lines in place of the notes. We included later practice rounds,
+through round six on Commerce and round four on OpenBot. Across both repositories the closed-book score
+rose from 33.1 to 36.8 (five and three trials per question, respectively).
+This comparison changes both the targets and the amount of training.
+
+On Commerce we tried distillation after this extra stage. Relative to
+the two-stage adapter the closed-book score rose by 6.1 points, but with
+the expanded index the score fell by 4.9 points at five calls and 3.7
+at twenty. Training on quotations last and omitting the opening examples
+gave a closed-book gain of 4.4 $[1.5,7.1]$ and an indexed five-call change
+of $-1.4$ $[-4.0,1.1]$. We tested this last variant only on Commerce at
+the two smaller budgets. All three agents in this comparison used three trials.
+
+\paragraph{Supervision on final answers.}
+The run with both teacher budgets scored 3.0 points higher $[1.0,5.0]$
+at twenty calls than the run with only five-call demonstrations
+(Table~\ref{tab:dev}). We then changed the targets for 72 Commerce and
+62 OpenBot final turns. We took the same reasoning prefix and taught
+the agent to end its reasoning there and give a checked answer. For all
+134 targets, the teacher repaired the answer and rewrote it with the passing
+program in view. The comparison changes both the answer supervision and
+when the agent learns to stop reasoning.
+
+Across 486 twenty-call trials per model the median visible answer grew
+from about 6,560 to 9,650 characters. Median reasoning length in the
+final turn fell from 29,271 to 8,854 characters and the score fell by
+9.8 points $[7.5,12.3]$. At five calls the score fell by 5.7 points
+$[2.5,8.8]$ and mean cost fell from 18,681 to 10,701 weighted tokens.
+Despite the lower scores, $\E{3}$ rose by 1.8 points $[0.3,3.2]$.
+
+\paragraph{Run validation.}
+During development a wrapper selected the base model for some OpenBot trials
+labeled as using an adapter. We detected the error from the recorded model
+identifiers and reran the affected trials with the intended model. The
+comparisons here use the corrected results.
+
+For the five-call teacher row in Table~\ref{tab:dev}, we used the
+long-context endpoint even at zero and five calls. The client assumed
+a 65,536-token window, but the server could continue beyond it. One of
+the 972 responses exceeded that window. Its last turn used 9,244 input
+and 65,536 generated tokens. We kept its grade of 36.5. Assigning it
+any grade from 0 to 100 would move the five-call mean by less than
+0.14 points.
+
+\clearpage
+\subsection{Answering from the same search history}
+\label{app:reader}
+
+We wanted to know how much more credit was possible with the code already
+on screen. In an early diagnostic, the first-stage Commerce adapter chose
+the first batch of tool calls. We returned the results, disabled further
+search and varied which model supplied the reasoning and the visible answer.
+Each of 83 development questions contributed three histories. For 247 of
+the 249 histories the opening used one to five calls. One used six. One
+produced neither calls nor a visible answer and scored zero in all three
+conditions.
+
+\begin{table}[ht]
+\caption{\textbf{Three ways to finish the same 249 openings.} Recitation
+denotes the first-stage adapter. Output counts tokens in the final turn,
+including any reused reasoning. Differences from the first row use 4,000
+paired draws of the 83 questions.}
+\label{tab:reader}
+\centering\small
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}llrrr@{}}
+\toprule
+Reasoning & Visible answer & Mean output & Score & Difference [95\% CI] \\
+\midrule
+\rows{reader}
+\bottomrule
+\end{tabular*}
+\end{table}
+
+Having the base agent rewrite the answer after the adapter's reasoning
+added 2.35 points. Having it reason as well added 10.82 over the original
+adapter answer (Table~\ref{tab:reader}). The latter gain came with almost
+nine times as many output tokens. Generation allowed up to 56,000 tokens
+for a complete turn and 16,000 new tokens for the visible rewrite, subject
+to context length. The experiment fixes the available code but leaves the
+amount of computation free to vary.
+
+All final policies in the main experiments use the same weights for search
+and answering. We excluded a separate comparison on the 100 controls that
+would have crossed the two-stage adapter and base agent as searchers and
+readers. Only 963 of its 1,200 responses have grades.
+
+\subsection{Learning from self-assessment}
+\label{app:self-assessment}
+
+\paragraph{Policy gradients.}
+We evaluated six policy-gradient runs on Commerce after 25--40 updates.
+Rewards varied from credit for finding evidence to the agent's own grade
+for a complete answer. In two runs starting from the same recitation
+adapter, we evaluated the checkpoint after 40 updates on all 83 Commerce
+development questions, with five trials per budget. During training each
+attempt with tools could retrieve different code. The runs also differed
+in batch construction, sampling, and regularization. They cannot isolate
+the effect of the reward.
+
+One reward combined the agent's grade with execution checks, including
+whether the program detected a change to the cited code. Relative to the
+starting adapter, the five-call score changed by $-0.47$ points
+$[-2.85,2.20]$. The other reward multiplied the grade by $w(c)$ from
+Equation~\ref{eq:expertise}. Mean cost at five calls fell from 3,311 to
+3,103 weighted tokens and the score changed by $+0.17$ points
+$[-2.69,2.95]$. Both runs cut closed-book costs by about 6\%.
+
+\paragraph{Supervised training on selected answers.}
+An adapter trained with five-call demonstrations sampled closed-book
+answers to practice questions. Of 1,008 questions with at least three
+eligible attempts, 299 had a unique top answer that scored at least 40
+points above the lowest. We trained for two more epochs, presenting
+each selected answer three times per epoch alongside earlier examples.
+
+Relative to the starting adapter, the score changed by $-1.4$ points
+$[-3.6,0.8]$ closed book and $-0.8$ $[-4.0,2.4]$ at five calls, using
+three trials per question on the same 83 questions. For these comparisons
+and the two policy-gradient runs above we used 2,000 paired bootstrap
+draws, resampling questions within each of the two development sets.
+
+\clearpage
+\section{Learning from errors in program execution}
+\label{app:corrections}
+
+A Commerce report lists week 23 when both series cover it and omits the
+field when the second covers week 31. The adapter predicted 23 in both cases.
+We tested whether seeing both correct outputs helped on new inputs, first
+in the prompt and then through further training.
+
+\paragraph{Finding mistakes.}
+From 959 working Commerce and OpenBot programs we isolated 444 sites
+where changing a condition changed an output. We split sites by primary file.
+Given only the calling program, the two-stage adapter predicted four outputs
+per site. It returned 107 unparseable answers, got all four values right at
+165 sites and made an identifiable error at 172. We reserved 62 of these
+last sites in 33 files for evaluation.
+
+\paragraph{Examples in the prompt.}
+Each reserved site has two new input pairs, one with equal outputs and one
+with distinct outputs. We require both values and types to be correct. We
+average three trials per pair, then pairs within sites and sites within
+repositories. We weight repositories equally and resample files within
+repositories for 10,000 paired draws.
+
+The adapter got 31.7\% right without examples. We chose a practice pair
+that included an earlier error. Showing both correct outputs gave 44.7\%
+accuracy versus 34.5\% for one random member, a gain of 10.2 percentage
+points $[4.5,14.8]$. This added 21 input tokens and raised mean cost from
+909 to 996 weighted tokens. The smaller gain in predicting whether outputs
+differ ($+2.6$ $[-4.0,8.0]$) suggests that examples may simply reveal likely values.
+
+Two examples chosen in advance gave 39.8\% accuracy. The two choices
+coincided at 32 sites. Targeting an error showed distinct outputs at 44 sites
+versus 34, with an uncertain accuracy gain ($+4.9$ $[-0.8,10.0]$).
+Showing the source gave 74.5\% at a cost of 1,522 weighted tokens.
+
+\begin{table}[ht]
+\caption{\textbf{A third training stage.} Exact accuracy on new input
+pairs without examples, followed by mean scores on the 100 control
+questions with standard tools. Cost is the mean number of weighted
+tokens per closed-book answer. Empty counts closed-book trials with no
+visible answer out of 300.}
+\label{tab:corrections}
+\centering\small
+\setlength{\tabcolsep}{2pt}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrrrrr@{}}
+\toprule
+& \multicolumn{2}{c}{Exact pairs (\%)} & \multicolumn{3}{c}{Rubric points}
+& \multicolumn{2}{c}{Closed book} & \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-6}\cmidrule(lr){7-8}
+Training & Study & Reserved & Closed book & 5 calls & 20 calls & Cost & Empty & $\E{3}$ \\
+\midrule
+\rows{corrections}
+\bottomrule
+\end{tabular*}
+\end{table}
+
+\paragraph{Training on corrections.}
+Both lessons passed model review at 109 of the 110 remaining sites.
+Two copies of the adapter studied pairs chosen in advance or by error,
+identical at 45 sites. Targets quoted the source and explained the outputs.
+Each epoch included both orders and each input alone twice, plus the
+same five earlier examples per site. We kept the rank and optimizer fixed
+and trained for three epochs at an initial learning rate of $10^{-4}$.
+
+Both copies lost accuracy even at sites they studied (Table~\ref{tab:corrections}).
+On reserved sites the share of unparseable answers rose from 14.4\% to
+67.3\% after training on corrections. Starting in visible text with a
+3,000-token weighted cap removed empty answers, but 78.7\% were still
+unparseable, up from 32.0\%. The share hitting the cap rose from 1.1\%
+to 61.2\%. Exact accuracy fell from 16.0\% to 7.3\%. These failures
+make it hard to tell what the model retained.
+
+We also scored the two possible assignments of distinct outputs to
+inputs by log probability, averaging over both input orders. At study
+sites the parent chose correctly 77.9\% of the time, compared with
+79.3\% after corrections ($+1.4$ $[-6.3,9.4]$) and 85.9\% after
+studying pairs chosen in advance ($+8.0$ $[0.8,16.1]$). On reserved
+sites the corresponding rates were 77.9\%, 73.8\%, and 75.4\%.
+
+\paragraph{Selection.}
+We reused the controls for selection, requiring a three-point closed-book
+gain, no decline in $\E{3}$, losses of at most three points with tools and
+support on the earlier questions. Instead, corrections lowered closed-book
+scores by 5.3 points $[3.2,7.3]$ on the controls and 4.4 $[2.5,6.3]$ on the
+162 earlier questions. The two continuations differed by 0.05 points
+$[-1.84,2.03]$ on the controls. We retained the two-stage adapter and
+skipped the conditional twenty-call evaluation on the earlier questions.

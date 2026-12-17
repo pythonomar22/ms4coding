@@ -1,0 +1,30 @@
+{
+ "created_utc": "2026-12-12T00:20:46.069391+00:00",
+ "model": "thinkingmachines/Inkling-2-Mini:peft:65536:free",
+ "tries": 3,
+ "commits": {
+  "commerce": "fd4d59224ab96b43c6dc6888207c67b3bd5a24cf",
+  "openbot": "1a15d8fec70fdb57298922d101b5ae54726fdf63"
+ },
+ "sha256": {
+  "docs/contrast/protocol.md": "07d568d6ec79b5686245a5068cb69733d3663e816675464dcace7989ee627af5",
+  "studybench/experiments/contrast/acquire.py": "d05234700c827f9e927c672ff5f2de51521ad5e8bdcf0c2af11b7f328c171a47",
+  "studybench/experiments/contrast/exercise.py": "dfd5d8aa7c938878756856babcc20fd042c41a2fa1ad9ae0d18ac107316923aa",
+  "studybench/experiments/contrast/source.py": "3f667e914f9f5d609ff18b22e064d171eed7f31812a04a169801f49e3f81eb8b",
+  "studybench/experiments/contrast/verify.py": "6ed21fcf1de21939cf7bb6533fde10a68179ff44ce2ed2f18cec4519e7c23201",
+  "studybench/experiments/contrast/validate.py": "7cc38c91d021c84e6c1dacec83d80b525a33c7acb2142204417d1453dfc2e397",
+  "studybench/experiments/contrast/predict.py": "46a50812bbaf0cf42fbff51d27da354609b3f79e78d82576c1646c9579dbb2b0",
+  "studybench/experiments/contrast/measure.py": "ff3be1212bf46da78544dbe29f2cb72743352a864568bad67bd4031cc468e899",
+  "studybench/experiments/contrast/statistics.py": "e97343e406101f85fff4332727b56a1d29113a6feaf6c9c576ba18f707467b17",
+  "studybench/practice/rules.py": "cd3b68542c30589e612e954a1354d8b075f923de074c9017562bd0ed4deb8944",
+  "studybench/practice/mutation.py": "87906ca9436af29977613ca8c1dca44f4043fd620eafcb2065c063edc35b00e9",
+  "studybench/practice/contracts.py": "5167b8d76107fb11020dd2369c0e63a0b73293148af71ec7be4262d93d6dd651",
+  "studybench/practice/sandbox.py": "4c7fd576b29caf829c9ebbb51f2f0f5c04040bb37e4f0c62881a3061cf698a91",
+  "runs/train/study-recite2-long/commerce/checkpoints.jsonl": "8f231492ce673d8ea9f077421fe74df1eefabbc1c7af4b2b27d9b7998de65196",
+  "runs/study/commerce/questions.jsonl": "c732f3a28f9603e4ef7db389635a25b94c479e679f6c90fc008347643e587bc3",
+  "runs/study/commerce/worked.jsonl": "85488db03bae5364128b780e122735c0b58133c0c234386800b0e0716b62d89f",
+  "runs/train/study-recite-ob-long/openbot/checkpoints.jsonl": "a005ebfd26bfb50597927f1f6de7a20a7264f38ee7f089ae03041d0eb972f15d",
+  "runs/study/openbot/questions.jsonl": "d1e627c664258ad6be03e9cb692b08d3e7b6cf1b1d21f320fa01e1f80d4728f2",
+  "runs/study/openbot/worked.jsonl": "88a7629d3baa0c793682106766b88b5f93f223bb81ec9aed117c29398eb5b8fb"
+ }
+}

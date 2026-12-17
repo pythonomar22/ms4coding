@@ -1,0 +1,42 @@
+# Can a verified study note teach an interface the base model could not recall?
+
+The whole-turn training pilot lacked direct examples, because unassisted answers rarely tracked the repository implementation. Separately, verified k5 programs supplied 38 short API notes. The original answer-only adapters improved the likelihood of the written training targets on commerce, yet had zero strict direct credit even on their practiced questions. This experiment asks whether the *specific content* in a note can first elicit correct, naturally generated direct solutions. Its outcome can justify or rule out a subsequent attempt to transfer that knowledge into weights.
+
+## Training-only intervention frozen before sampling
+
+Use the 17 commerce and 21 OpenBot grouped-training questions for which the practice-note bank already exists. Give Inkling the note made from its own verified program on that question. Compare this with a different question's note from the same repository and with the archived no-note draws. Assign the control by sorting study question IDs by a fixed hash and rotating one place. The two new arms use exactly the same multiset of notes. A note may repeat useful facts from the practice question or from its own working solution. This intervention is for studying and assessing retention on the same questions.
+
+Use the direct and stored k5 final states from the final-effort study. Append the note through the ordinary cheatsheet field on the final model call. Preserve the complete original k5 search prefix, including elisions and costs. Hold the search fixed. Render the terminal call at 0.5 effort with the usual assistant generation prompt, temperature one and a 40K cap within the 65,536-token window. Use exactly the three seeds from the archived moderate-effort draws in both new arms. Freeze the mapping and all prompt digests before requesting completions. This gives 456 new draws and 228 archived no-note controls. Keep empty answers, cutoffs, failed programs and unverifiable cases in their respective denominators.
+
+Report direct and k5 case credit, stricter unflagged mutation-tracking credit, fully eligible examples, full-episode cost, and task-paired 95% intervals. For each question and view select the shortest complete verified turn from the correct-note arm, including the model's normal reasoning, visible program and stop tokens. The student-facing context for any later rehearsal excludes the note. At that point encode and hash both contexts and the entire target. Record the number of otherwise eligible examples whose student context plus target exceeds the free window.
+
+Advance to a training-side rehearsal experiment only if, on *each* repository, at least eight distinct questions supply a usable correct-note direct target, at least four supply a k5 target, mean direct strict credit exceeds no note by at least 0.15 and shuffled notes by at least 0.10, and mean correct-note direct cost stays within 1.25 times the no-note cost. Zero supplies or failure on one repository closes this candidate. The separate held-out retrieval comparison has its own frozen decision. A positive teacher-side result here establishes a supply of useful examples. Any next weight update must demonstrate unaided behavioral retention before an additional development challenge.
+
+## Completed source and guidance inventory
+
+All 684 continuations were graded, including 228 archived no-note controls. All 38 practice questions had calibrated behavior changes. The correct-note arm supplied 13 direct and 16 k5 complete turns on commerce, and 18 direct and 19 k5 turns on OpenBot. Every selected target fit with its student context. The median selected direct turn was 789 output tokens on commerce and 928 on OpenBot.
+
+| Repository | Direct condition | Hidden-case credit | Strict credit | Mean inference cost |
+|---|---|---:|---:|---:|
+| Commerce | No note | 42.4% | 0.0% | 10,960 |
+| Commerce | Reassigned note | 50.7% | 0.0% | 9,065 |
+| Commerce | Its own note | 77.9% | 70.6% | 3,205 |
+| OpenBot | No note | 47.6% | 0.0% | 8,593 |
+| OpenBot | Reassigned note | 48.2% | 3.2% | 7,085 |
+| OpenBot | Its own note | 87.3% | 80.4% | 3,505 |
+
+A note generated from a correct solution contains privileged information about that very question. These results establish a supply of verified full turns, including direct answers, for a retention test. They measure an upper bound obtained by giving the solution writer the correct note. Commerce (`runs/train/note-guided-rehearsal-v1/commerce/summary.json`) · OpenBot (`runs/train/note-guided-rehearsal-v1/openbot/summary.json`)
+
+## Behavioral retention experiment fixed before training
+
+Train a rank-32 adapter for each repository on every selected question/view. In the candidate's training context strip the privileged note. In the control's training context retain it. Use identical full native teacher turns, initial seed 0, per-epoch shuffled view order, four views per update, and Adam learning rate 0.0001. Train four full epochs. Save the checkpoints at epochs one and four. Epoch four is the primary endpoint. Each turn receives equal loss weight, split equally between its reasoning prefix and its visible answer/termination segment. Mask prompts and pad after the target to match submitted token counts across the arms. This lets a 26K deliberation and a 300-token turn both contribute an example and gives the written program a meaningful share of supervision. Some selected reasoning refers explicitly to the supplied notes. Keep it and test the resulting policy under its ordinary no-note deployment condition.
+
+Before any challenge evaluation, compare ordinary unaided generation by the base model and both adapters at both doses on **all** 17 and 21 practice questions, including those that yielded no selected direct target. Use the plain moderate-effort direct and fixed k5 terminal states, three common fresh continuation seeds per question/view, temperature one, a 40K cap and the free 64K window. Every condition uses the same task set and original search prefix. Bootstrap paired whole questions within each repository and weight the two repositories equally. Report verified credit separately on questions with and without a training target for that view. Compare with both the fresh base and the note-present training control, recording raw credit, strict credit, cost, caps and failures. Fixed-state k5 measures final-answer retention after the same evidence. It does not test a changed search policy.
+
+Only the four-epoch adapter trained without its note can advance to a fresh full-episode development comparison. Its strict direct gain over the fresh base must reach at least 10 percentage points on each repository and 15 points in the equal-repository mean, whose paired 95% task interval must exclude zero. Each repository must retain k5 strict credit within five points of base and keep its mean direct cost within 1.25 times base. Consider the note-present adapter and one-epoch results as explanatory controls. A positive retention result justifies testing transfer. If this condition fails, record the failure and investigate before selecting a further checkpoint.
+
+## First dose and storage interruption
+
+The one-epoch note-withheld checkpoints on both repositories were saved and evaluated on fresh practice-question draws. Their direct strict credit was 0.0% on commerce and 1.6% on OpenBot, versus 0.0% for both fresh bases. Fixed-state k5 strict credit was 55.1% versus 54.9% on commerce, and 83.9% versus 86.9% on OpenBot. The planned primary comparison uses epoch four and remains pending. Commerce saved optimizer state through epoch two and OpenBot through epoch one. Tinker closed both training clients on the free organization storage limit. Future saves in this experiment retain only the registered sampler endpoints. The existing optimizer checkpoints support exact resumption. Removing old smoke-run optimizer states requires the owner's decision. [Free storage limits](https://tinker-docs.thinkingmachines.ai/administration/checkpoint-storage-pricing/)
+
+The owner authorized removal of the obsolete smoke optimizer states. All five associated sampling checkpoints and both current recovery states were preserved. Tinker verified 22,161,938,895 bytes freed, and the optimizer resumed from the commerce epoch-two and OpenBot epoch-one states. Verified storage inventory change (`runs/train/storage-maintenance/analysis/smoke-optimizer-cleanup.json`)

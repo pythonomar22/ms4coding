@@ -1,0 +1,28 @@
+[project]
+name = "studybench-inkling"
+version = "0.1.0"
+description = "No-study and cheatsheet baselines for Inkling 2 Mini on four codebase exams"
+requires-python = ">=3.13"
+dependencies = [
+    "openai>=1.60",
+    "httpx>=0.27",
+    "python-dotenv>=1.0",
+    "tree-sitter>=0.25",
+    "tree-sitter-typescript>=0.23",
+]
+
+[dependency-groups]
+resume = [
+    "tml-renderers>=0.5.0",
+    "torch>=2.10",
+]
+train = [
+    "tinker>=0.40.1",
+    "tml-renderers>=0.5.0",
+    "torch>=2.10",
+    "trackio>=0.45.1",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]  # never collect the cloned codebases' own suites
+pythonpath = ["."]   # so `pytest` finds studybench without an install

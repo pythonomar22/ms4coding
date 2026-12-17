@@ -1,0 +1,8 @@
+# Keep generated material and earlier drafts out of GitHub's language statistics.
+archive/** linguist-vendored
+paper/generated/** linguist-generated
+paper/*.sty linguist-vendored
+paper/*.bst linguist-vendored
+paper/reading-copy.txt linguist-generated
+docs/pooled/** linguist-generated
+uv.lock linguist-generated

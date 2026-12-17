@@ -1,0 +1,61 @@
+{
+ "created_utc": "2026-12-11T21:59:30.993473+00:00",
+ "judge": "codex:gpt-6.1-terra",
+ "seed": "confirm-2026-12-11",
+ "repos": {
+  "commerce": {
+   "commit": "fd4d59224ab96b43c6dc6888207c67b3bd5a24cf",
+   "sampler": "[private checkpoint omitted]"
+  },
+  "openbot": {
+   "commit": "1a15d8fec70fdb57298922d101b5ae54726fdf63",
+   "sampler": "[private checkpoint omitted]"
+  }
+ },
+ "sha256": {
+  "docs/confirmation/protocol.md": "2de0fe30d3f7cc31db3e4aa6f4f712ef580d2f20da3f4cce5dfc7bef6ed3333e",
+  "studybench/run.py": "65c79f74000276a92d7053253ef0b6d5ecfa1b72b59f5f08a86d331cf9bf3b0f",
+  "studybench/agent.py": "db6bdec340a710c1edbac44a6a4e98a5b42771020b38edede6e4225b40b7aced",
+  "studybench/tools.py": "aaf16eca8d59ca3f15f398b65488f2be20e774e3c3d80a91d17bcf4453bb1638",
+  "studybench/llm.py": "b7b55fe4e3b82f2f6699b2f884d10fd57d5debc82e6f780cb5c9d107bfa9c78d",
+  "studybench/grade.py": "bfcd7baf4eba38b5b50d960fbe909aa72b59188c30aa505034e3210f56af8423",
+  "studybench/judges.py": "49fc4fa619da5c2227d83ca6713f0f2618ddef0585bbc76f9ef8b63659a98a76",
+  "studybench/notebook.py": "ddca8d501b376e5bb438233abe4bcd4c3120496217359650a279b10870eb2b40",
+  "studybench/expertise.py": "3b7e2ed4d5b58f4ecb06a47203f975629d124b8a6543edc79417bc9b1d930bfc",
+  "studybench/devset.py": "21bf80556361e4a6d9ee05c4b9b1f8dc715b50ea3c99bad0be3d59f98c883756",
+  "studybench/config.py": "41062670cc2c0d593515ff83ca29cfc43a63d35eb1a2822e514ac135caec4b59",
+  "runs/train/study-recite2/commerce/config.json": "dbad2ec0884d4da7680ef8de913490da85448ccbd60dfadcb2350d9bb5ace9bf",
+  "runs/train/study-recite2/commerce/checkpoints.jsonl": "0f18613742b68887669cbc37aaae022f37c91ed786518dc8ece52032ee600178",
+  "runs/train/study-recite2-long/commerce/config.json": "f439a7eeb950f35667775aa6c9a1a3f93174df6a44adb88d0af6c413a441df0a",
+  "runs/train/study-recite2-long/commerce/checkpoints.jsonl": "8f231492ce673d8ea9f077421fe74df1eefabbc1c7af4b2b27d9b7998de65196",
+  "runs/study/commerce/notes.jsonl": "cb6171fb968ac6d0a8f4efb45604763548e0a7bc976c839b2709bbf862b13b62",
+  "runs/study/commerce/questions.jsonl": "c732f3a28f9603e4ef7db389635a25b94c479e679f6c90fc008347643e587bc3",
+  "runs/study/commerce/worked.jsonl": "85488db03bae5364128b780e122735c0b58133c0c234386800b0e0716b62d89f",
+  "runs/study/commerce/taught-base.jsonl": "767586ac43289c3857190745fa9766d7d337ffe198e262a064fa4d652378fa3c",
+  "runs/study/commerce/taught-long.jsonl": "1b15d1895a523015e4f52aef8188baa5a5b9e1a5180da170fb054c8081731635",
+  "devsets/a/commerce.jsonl": "1052955a9df53f4a17a8c846e4deceaf53623e01c006b9549e236cece4c86095",
+  "devsets/b/commerce.jsonl": "f71b96fc9dae1310d97733c112e37056962777e37e81d20a36c870444f2f5247",
+  "runs/devset/c/commerce/areas.json": "62db1755be9740812946303fd9b81886e57890833694ae0aed22d6978428bf36",
+  "runs/devset/c/commerce/calls.jsonl": "06579708e65dd80882cbde6c3950ce9d70c9bfd84a015aa77b263eb15680de04",
+  "runs/devset/c/commerce/ran.jsonl": "7f6fe0fbfa35fcd211472704981d75a9f06103cd58bc6aea2e6b159b82aa473c",
+  "runs/devset/c/commerce/rubric.jsonl": "4ac99b1a849cc0c2874def426eab53d4eadf315e657419c200d6a24a744e4f71",
+  "runs/devset/c/commerce/written.jsonl": "be397aaf484c5f580c236b9db4efe1b0a4f082f4bec6067105e65801dad87e9c",
+  "runs/dev-base-e90/cheatsheets/commerce.json": "0b463a5452392c69b41a6f1669dfee6569bffda5330abbddb9d39d00e43a8e8b",
+  "runs/train/study-recite/openbot/config.json": "77ea6fb19b9d9bce51b321424e4cb240252bc23dbfc7f7b73702ae90886168af",
+  "runs/train/study-recite/openbot/checkpoints.jsonl": "0d4ca368d8d80735a279c3f0d45304bb6a1ce7639ebf3359f2876774ec90107b",
+  "runs/train/study-recite-ob-long/openbot/config.json": "d4027736799825babe431cab5501c3a18362b604f5fd4962ba04122bdfe121ee",
+  "runs/train/study-recite-ob-long/openbot/checkpoints.jsonl": "a005ebfd26bfb50597927f1f6de7a20a7264f38ee7f089ae03041d0eb972f15d",
+  "runs/study/openbot/notes.jsonl": "731b6369a1b1a4242b77152ea38f8b07bad87684a1549f349a2bf8b230099c2a",
+  "runs/study/openbot/questions.jsonl": "d1e627c664258ad6be03e9cb692b08d3e7b6cf1b1d21f320fa01e1f80d4728f2",
+  "runs/study/openbot/worked.jsonl": "88a7629d3baa0c793682106766b88b5f93f223bb81ec9aed117c29398eb5b8fb",
+  "runs/study/openbot/taught-base.jsonl": "c3e3538734df36951b669a3536c90f8999f66fce2b43b7c6832053a1f04a6839",
+  "runs/study/openbot/taught-long.jsonl": "0c8cec4c3814bf145d44fb44537e888cf7499204e342fc18100d4858d91ec786",
+  "devsets/a/openbot.jsonl": "0d1d51f50c64a1e0c10a143a74528450aa32589a1131a0cc5124cebacd9781d8",
+  "devsets/b/openbot.jsonl": "64603eb3bcb1753ea0e46473ce1dc688f01d8305df7760dee1a316ec6bbaebe1",
+  "runs/devset/c/openbot/areas.json": "b5bad387f6204d4a90c0514d404acfb8c9a748067d57eb060bd0eb0c332377a3",
+  "runs/devset/c/openbot/calls.jsonl": "dc7ebf9dcf908604d00741571be32349894c51161e1857700cf1d12e168ebda3",
+  "runs/devset/c/openbot/ran.jsonl": "5415b6454475ff817f1a32110ef50fc090ba00ba8faab22adb48ab1526fb4297",
+  "runs/devset/c/openbot/written.jsonl": "eb6c43e0bd633c220396b2410bf73f28158193ef500bd1a8866ef929942364ce",
+  "runs/dev-base-e90/cheatsheets/openbot.json": "4afabc64c1b01113048ed20273bb651a55076182fabae9c0fbcfaf3edd2a34a2"
+ }
+}

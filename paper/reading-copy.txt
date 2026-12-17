@@ -1,0 +1,227 @@
+Machine Studying for Coding Agents
+
+Abstract
+
+We evaluate repository-specific fine-tuning as a way to reduce the inference cost of coding agents. For each of four repositories, we train an adapter for Inkling 2 Mini on exercises the model generates and solves from the code. To train the agent to search, we condition the base model on the agent's initial file requests and distill the continuation. On both StudyBench coding exams, the base model earns a higher mean score at every tool-call limit we test. The adapter achieves higher expertise, the best attainable mean score averaged over inference budgets. We trace this gain to shorter reasoning without tools. The adapter can earn credit at budgets below the mean cost of any base model policy. At higher budgets the base model leads on average.
+
+1. Introduction
+
+In machine studying (Li et al., 2026b), an agent adapts to a corpus before seeing the questions it will have to answer. A coding agent with advance access to a repository can write notes or update its weights (Li et al., 2026b; Talaei et al., 2026). Since it can still consult the repository at test time, the value of studying depends on the cost of retrieving code given a question.
+
+The StudyBench coding exams ask the agent to explain a behavior and write a program to reproduce it. On both DSPy and OpenClaw, Inkling 2 Mini scores higher with five tool calls available than without tools (closed book). Search also reduces inference cost. The savings in generation outweigh the cost of reading the retrieved code (Figure 1).
+
+Each call limit defines a policy with a mean score and a mean cost. For each inference budget, StudyBench takes the highest score among affordable policies. The expected score over budgets defines expertise.
+
+On DSPy, Li et al. (2026b) found that supervised fine-tuning followed by on-policy self-distillation improved the closed-book performance of Qwen3.5-9B. Longer generations offset this improvement and reduced expertise.
+
+We train Inkling 2 Mini in two stages (Figure 2). In the first, we use the same exercises to teach the agent which facts to recall without tools and which files to request with tools. In the second, the agent begins a search on a new exercise. The base model continues from this history, providing demonstrations for further training. We develop the procedure on four exams of 50 questions each and evaluate it on the released DSPy and OpenClaw exams.
+
+On both released exams, fine-tuning reduces the cost of closed-book inference below that of search. Almost all of the reduction comes from shorter reasoning before the visible answer. The adapter earns credit at budgets where no base model policy is affordable. At higher budgets, the base model scores better on average.
+
+In a retrospective comparison on both exams, using the adapter for recall and the base model for search yields higher expertise than either alone (Table 4).
+
+2. Repository study
+
+We train the agent using supervision it can generate from the repository itself (Li et al., 2026a). Reusing our exam procedure (Section 3) would introduce questions and answer keys from GPT-6 Astra. We have Inkling 2 Mini write, solve and grade exercises. Sampling the code first lets us target files that previous exercises missed.
+
+2.1. Exercise generation
+
+In the Commerce exercise in Figure 2, a carrier adds an activation fee to a list of protected fields. Verifying that the original fields remain protected requires both the default list and the code that builds the carrier configuration, defined in separate files.
+
+To sample such exercises, we build a graph of files and definitions linked by imports, inheritance and name references. We partition files at definition boundaries into units of up to 400 lines where possible. The model writes a summary and a set of facts for each unit. Starting from a seed unit, we add up to four neighbors ranked by the strength of their cross-file links (Figure 9). Given this code, the model generates a user request, the claims a solution should establish and line ranges supporting each claim.
+
+We open the cited ranges and ask the model to write a program that demonstrates the requested behavior. It can read additional files and make up to two repairs. We rerun programs on modified versions of the cited code to check which changes their assertions detect (Appendix B.5).
+
+2.2. Recitation and retrieval
+
+For each accepted program we condition Inkling 2 Mini on its execution output to generate an explanation, then ask it for a rationale given the solution. In the training sequence the rationale precedes the answer. Stage 1 uses two forms of supervision (Figure 2).
+
+With tools, each retained solution provides targets for the file requests and the answer. Without tools, we take the first accepted program per exercise and replace the reads with a recitation target (Sun et al., 2023). We rank facts from the model's notes on each source unit by overlap with the cited lines and include up to six facts and their locations.
+
+Even when no solution passes verification, we retain targets for the initial reads and for any relevant facts. We also train on short questions derived from individual notes (Appendix B.6).
+
+2.3. Search distillation
+
+On Commerce development questions, the stage 1 model often stops searching early. The base model scores higher given the same evidence (Appendix G.2). We use this observation to construct stage 2 demonstrations.
+
+For a new exercise, the stage 1 model (student) makes the initial tool calls. From the resulting history, we sample independent continuations from the student and the base model (teacher). Both receive the same remaining call budget. We allow up to 16,000 tokens per turn for the student and 56,000 for the teacher. The base model grades each answer independently against the claims and cited code.
+
+We select trajectories by final answer quality (Zelikman et al., 2022). A complete teacher response must earn at least half the available credit and match or exceed the student's score when available. Even high-scoring responses can contain programs that fail to execute (Table 22). We supervise only the teacher's subsequent search turns and, when it exhausts the call budget, a prefix of its final reasoning.
+
+2.4. Optimization
+
+We train LoRA adapters (Hu et al., 2022) of rank 32 on the attention, feedforward and output projections. Let θ denote the frozen weights and ϕ the adapter parameters. On a dataset D of conversations we minimize the negative log-likelihood of the supervised assistant tokens,
+
+(1) L(ϕ) = −Σ_{x ∈ D} Σ_{t ∈ M(x)} log π_{θ,ϕ}(x_t | x_{<t}).
+
+Here M(x) indexes the supervised positions in conversation x. We mask prompts, tool outputs and, in the distillation examples, the student's opening turns and the teacher's final answer.
+
+We run Adam (Kingma & Ba, 2015) for three epochs per stage, decaying the learning rate linearly to one tenth of its initial value (4 × 10⁻⁴ in stage 1, 2 × 10⁻⁴ in stage 2). We use disjoint exercises for the five- and twenty-call limits. During stage 2 we retain stage 1 examples of recitation, initial reads and closed-book solutions (Appendix B).
+
+3. Coding exams
+
+Each question asks for an explanation of a behavior and a program that reproduces it. The grader also receives a reference solution and a rubric of weighted claims, each supported by citations to specific lines of code.
+
+3.1. StudyBench
+
+We use the 30 DSPy and 20 OpenClaw questions from Li et al. (2026b). The authors cluster community questions about DSPy and GitHub issues from OpenClaw by topic. GPT-5.4 drafts questions and answers from each cluster and the source code. A second pass selects questions for rubric generation. Human experts review the selected questions, answers and rubrics.
+
+3.2. Project exams
+
+We construct four exams of 50 questions each (Table 1). On DSPy and OpenClaw we keep the repository revisions and topics from StudyBench and vary the questions. We add two repositories, Commerce, a framework for shopping and merchant agents, and OpenBot, a self-hosted assistant.
+
+On Commerce and OpenBot, GPT-6 Astra in Codex groups user tasks into topics. We divide each exam evenly across topics up to rounding. On OpenBot the generator declined two batches on computer control, so we reallocated those questions to the remaining topics.
+
+Where a public issue tracker exists, we deduplicate issues filed before the pinned commit and assign each to a topic. The writer sees up to 20 issues per batch and uses the checked-out code to resolve discrepancies between reports and current behavior. Commerce has no public tracker, so the writer works from the code alone.
+
+GPT-6 Astra drafts each request, reference program, rubric and citations jointly. A script reruns the program offline and extracts the cited lines. A fresh session grades the program against each claim using the source and execution output. Writing rubrics before selection lets us require full credit for every reference.
+
+Within each topic we rank candidates by difficulty, realism and precision, penalizing repeated use of the same evidence files and issues (Appendix A.2). Two automated reviews check the selected questions for missing assumptions (Figure 3) and claims that reward restating the request. We regrade the references after revision and revert changes that lower their scores. Our exams received no human expert review (Appendix A.3).
+
+Prior access. We chose directories and search lengths on the project exams before evaluating Inkling 2 Mini on StudyBench. We used StudyBench for model selection in earlier work with another base model (Appendix A).
+
+4. Evaluation
+
+4.1. Agents and grading
+
+All three agents use Inkling 2 Mini, a looped transformer with 26.4B parameters (Thinking Machines Lab, 2026a). The base agent uses the original weights. The adapter uses the same prompt with the repository-specific weights from Section 2. For the cheatsheet baseline (Li et al., 2026b), the base model explores the repository for up to 50 tool calls and writes a guide of fewer than 2,000 words. We prepend this guide to each question.
+
+We define a policy by the maximum number of tool calls k ∈ {0,5,20}. At k = 0 the agent answers without tools. Otherwise it can search text, list matching paths and read files. We count calls individually, including parallel calls, and allow early stopping. The context limit is 65,536 tokens for k = 0,5 and one million for k = 20. The original StudyBench protocol counts tool iterations and additionally evaluates a policy with early stopping disabled.
+
+We sample three responses per question, agent and policy. GPT-6.1 Terra grades each response given the question, reference solution, rubric and cited code. The grader has no access to the agent identity, tool history or token counts. Each claim earns zero, half or all its points. We sum the credits on a 100-point scale and score empty answers zero. We follow the lenient grading convention of Li et al. (2026b), which allows partial credit for code that fails to execute (Appendix A.4).
+
+4.2. Inference cost
+
+A tool result enters the input on every subsequent turn that retains it. We account for this repeated cost by summing over turns t with i_t input and o_t output tokens, including reasoning. In units of output tokens, the total cost of a response is
+
+(2) c = Σ_t (o_t + i_t/6).
+
+The input weight lies between the relative prices of cached and uncached tokens (Thinking Machines Lab, 2026b). We also report results under the original StudyBench convention of counting only output tokens. We account for the one-time cost of study separately (Appendix B.9).
+
+4.3. Expertise
+
+For each repository, let s_j and c_j denote the mean score and mean inference cost of policy j. At budget B the agent receives the maximum s_j among policies with c_j ≤ B, or zero if none qualify. This selects a single policy for the exam. Individual responses may exceed B.
+
+We use the budget distribution of Li et al. (2026b), with survival function w(c) = Pr(B ≥ c) = min(1,3000/c). Half the probability mass lies between 3,000 and 6,000 weighted tokens. Sorting the m policies by increasing cost and writing b_j = max_{i ≤ j}s_i with b_0 = 0, the expected score under this distribution is
+
+(3) E = Σ_{j=1}^m (b_j − b_{j−1}) w(c_j).
+
+A policy contributes only its incremental score over all cheaper policies, weighted by the probability of meeting its cost. We report E₃ for all three policies and E₂ for k ∈ {0,5} (Appendix C).
+
+Uncertainty. We average trials within questions and weight questions equally for mean scores and costs. For expertise we weight repositories equally. We compute paired 95% bootstrap intervals from 4,000 resamples of questions within repositories (Koehn, 2004), retaining all agents and call limits for each question and recomputing the optimal policy at every budget.
+
+5. Answer quality
+
+5.1. Search and recall
+
+On the StudyBench coding exams the base model has a higher mean score than the adapter at all three call limits (Table 2). The paired intervals for the differences include zero at k = 0 and k = 5. At k = 20 the pooled interval excludes zero, and the base model also leads on each of the four project exams (Figure 4).
+
+At k = 5, fine-tuning improves performance on Commerce and OpenBot, the two repositories used most extensively during development. The base model retains its advantage on DSPy and OpenClaw even when we replace the StudyBench questions with our own or assign equal weight to each topic (Table 36).
+
+The cheatsheet achieves the highest mean score at every call limit on both StudyBench exams and the lowest expertise. Including the guide increases input length, and the model also generates more tokens. At k = 5 on the project exams, the adapter and cheatsheet score similarly on Commerce, and the adapter scores higher on OpenBot (Table 37).
+
+5.2. Training stages
+
+The stage 1 model already answers closed book at a lower cost than the final adapter (Table 3). It often ends the search early. Distilling five-call searches raises the mean call count and score at k = 5. The extra cost more than offsets this improvement under E₂.
+
+Adding longer demonstrations improves performance at k = 20 on all four project exams (Table 38). This run also uses longer sequences and processes more tokens, primarily as context (Table 24). The comparison does not isolate the effect of demonstration length.
+
+6. The cost of recall
+
+6.1. Decomposition by budget
+
+On each StudyBench exam the cheapest base model policy allows five calls. Denote its mean cost by h. The adapter's closed-book policy costs less than the minimum budget of 3,000 tokens, and both its search policies cost more than h. Hence for 3,000 ≤ B < h, the adapter receives its closed-book score s_{a,0} and the base model receives zero (Figure 5).
+
+Since Pr(B < h) = 1 − 3000/h, this interval contributes s_{a,0}(1 − 3000/h) points to the difference in expertise. On each exam this contribution exceeds the total gain. At higher budgets the base model leads on average. The same holds across the project exams in aggregate (Table 29).
+
+6.2. Reasoning length
+
+We partition closed-book generations into reasoning and the visible answer. On every StudyBench question the adapter generates fewer reasoning tokens on average over the three trials (Figure 6). These tokens account for nearly all the reduction in output length. The result is similar on the project exams. Restricting the analysis to questions on which both models complete all three responses has little effect (Table 14).
+
+Expertise constrains the mean cost, so even a policy that qualifies at the minimum budget may exceed it on individual questions. To quantify this effect we count only trials with a nonempty, untruncated answer whose cost falls within the budget (Table 40). Most closed-book responses from the adapter qualify at 3,000 tokens on StudyBench, compared with fewer than half on the project exams. At twice that budget nearly all qualify on both sets. These estimates use recorded responses. The agent could behave differently given an explicit limit at generation time.
+
+6.3. Choosing a checkpoint
+
+We choose one checkpoint for closed-book inference and one for both search policies. We recompute expertise under all four assignments, using the same assignment across questions.
+
+On both StudyBench exams the base model's five-call policy costs less than its own closed-book policy and outscores both closed-book policies. Pairing base model search with adapter recall therefore yields the adapter's score below h and the base model's best affordable score at and above h (Table 4). The gain over the adapter alone equals the contribution from shared budgets with the sign reversed.
+
+On OpenBot, using the adapter for search as well as recall improves expertise. On Commerce, the interval for this difference includes zero (Table 39). We exclude the cost of loading weights.
+
+6.4. Budget sensitivity
+
+Excluding the closed-book policy reverses the expertise ranking on both sets of exams. Retaining all policies and charging only for generation preserves it (Table 2). Raising the minimum budget makes base model search affordable more often and eventually reverses the ranking (Figure 7). Giving each doubling of the budget equal weight, as in Talaei et al. (2026), narrows the gap (Appendix C.5).
+
+6.5. Policy selection across exams
+
+Equation 3 uses the same questions to select and evaluate policies. For DSPy and OpenClaw we can instead choose a call limit on one exam and evaluate it on the other for the same repository. We assign zero if no policy qualifies on the first exam or the selected policy exceeds the budget on the second (Figure 16).
+
+Averaged over repositories, using the adapter only for closed-book inference gives the highest score in both directions (Table 41). This comparison transfers only the call limit. We still compare the checkpoint assignments retrospectively.
+
+6.6. Prompt and retrieval controls
+
+On separate Commerce and OpenBot questions, we add four closed-book policies successively. We ask for brevity, cap generation, start in the visible answer channel and request a prediction for each case. Adding these options for both agents eliminates most of the expertise gap (Table 49). We have yet to test them on StudyBench.
+
+With a shared BM25 index of the source and the question as the first query, the two agents attain nearly identical scores at k = 5. Expanding the index with study notes and practice questions improves both scores (Table 48). Agents can also query the index on subsequent calls (Appendix E.4).
+
+6.7. Error analysis
+
+In Figure 8, a user sets an item's quantity to zero and one unit remains. The executor evaluates a Python expression of the form q or 1 before it calls the cart gate. The gate also enforces a minimum of one.
+
+The adapter attributes the change to the backend without tools and to the gate at k = 20. The latter explanation would hold if we removed the fallback in the executor. Both earn partial credit. Only the base model locates the first conversion in the trials shown.
+
+7. Related work
+
+Studying before inference. Agents can prepare notes for future tasks (Lin et al., 2025; Samuel et al., 2026; Singh et al., 2026) or train on their notes and exploration trajectories (Anonymous, 2026). On StudyBench, a study trace shortens reasoning, although dense retrieval with access to the question scores higher at matched prompt length (Talaei et al., 2026). We measure how adapting the weights affects the cost of recall and search.
+
+Document adaptation. Prior work adapts models to documents through continued pretraining (Gururangan et al., 2020), learned updates (Hu et al., 2023) and context distillation (Snell et al., 2022; Caccia et al., 2025). Doc-to-LoRA predicts adapter weights directly (Charakorn et al., 2026). SEAL generates its own training data (Zweiger et al., 2025). The StudyBench fine-tuning baseline uses a larger model to write questions (Li et al., 2026b). In our experiments the teacher and student share a base model. The teacher receives privileged information about source locations in stage 1 and a larger token budget in stage 2.
+
+Learning to search. Agents can learn from repository issues and solutions (Peng et al., 2026a), learn when to retrieve (Asai et al., 2024; Jin et al., 2025) or when to stop (Choi et al., 2026). As in on-policy distillation (Agarwal et al., 2024), our student determines the states from which the teacher acts. Here the student supplies only the initial history. We collect continuations once and train offline.
+
+8. Discussion
+
+On both StudyBench exams, the cheapest base model policy uses search. After fine-tuning, closed-book inference costs less than search. It remains unclear how much of the reduction in reasoning length requires knowledge of the specific codebase. Evaluating the Commerce adapter on DSPy would control for practice reciting facts about Python code while changing which repository the model studied.
+
+Cost of study. Recovering the cost of generating exercises and training the adapter depends on the alternative available to the base model. On our controls, a request for brevity preserves most of its score and reduces the savings from adaptation. A hard generation cap often leaves no visible answer (Table 52). With a shared source index and matched mean score, the interval for savings includes zero on both repositories (Table 26).
+
+Limitations. We evaluate one model on four repositories. Project rubrics informed our choice of directories. We used StudyBench questions in earlier model selection and overlap checks (Appendix A). They may also occur in pretraining. Our intervals measure variation across questions for fixed checkpoints and a single model grader. We have no independent human grades.
+
+Impact Statement
+
+A developer might use an agent's explanation to decide where to put a regression test. In Figure 8, the adapter directs the developer to the backend. A test there would pass even if a maintainer deleted the line in the executor that sets the quantity to one. The gate would still supply one to the backend. To catch the change, the test has to inspect the argument to the gate.
+
+A second concern arises when a team uses the procedure on private code. An employee who loses access to a repository might still have its notes or an adapter that learned to quote the code. We would treat both as copies of the repository for purposes of access control.
+
+AI Disclosure Statement
+
+We used generative AI throughout this project. Coding agents helped us formulate hypotheses, design experiments and implement the study, evaluation and analysis code. We also used them to review related work, interpret results, produce figures and tables, and draft and revise the manuscript.
+
+Inkling 2 Mini wrote and graded its practice exercises. GPT-6 Astra in Codex wrote and reviewed the project exams. Claude audited samples of practice and exam questions. GPT-6.1 Terra graded exam answers. Appendix E describes the separate roles of Astra and Terra on the additional questions.
+
+We checked source citations against the pinned code, ran reference programs, and tested practice solutions under changes to the code. We recomputed the main estimates from saved trials. The supplement includes these checks on the numerical records. Regrading answers with the same model tests consistency. We have no estimate of agreement with human graders.
+
+Figure and table captions
+
+Figure 1. Evaluation on the StudyBench coding exams. Bars show mean rubric scores at three tool-call limits and expertise averaged over repositories. The bottom row gives mean inference cost per question in thousands of weighted tokens. Scores and costs pool all questions. Figure 4 reports paired confidence intervals.
+
+Figure 2. Supervision for the two stages of repository-specific training. Dark boxes mark tokens included in the loss. In stage 1, the same Commerce exercise and passing program yield two training examples. The agent either recites facts about the code or requests the files that contain them. In stage 2, the student chooses the first files to read. We train it on selected parts of the base model's continuation.
+
+Figure 3. Revision of a Commerce exam question. The reference program issues two concurrent requests to add eight units each, subject to a limit of ten. Its expected increments depend on the initial quantity in the cart. The revised request specifies an empty cart, so the first write adds eight units and the second adds two in either execution order. The right panel lists three claims from the rubric.
+
+Table 1. The six coding exams. A question can have several grading criteria (claims). Core claims cover the behavior the program must demonstrate. Each claim cites one or more passages in the code. The last column counts questions with evidence in multiple files. The project exams use the released topics on DSPy and OpenClaw.
+
+Table 2. Answer quality and inference cost. We average scores (out of 100) and costs (thousands of weighted tokens) over questions, and expertise over repositories. Tools only excludes recall. Output only charges just for generation. E₃ includes all three policies and charges for repeated input. Brackets give paired 95% bootstrap intervals.
+
+Figure 4. Change in rubric score relative to the base model. Larger markers pool questions within an exam set. Diamonds mark gains and circles mark losses. Bars show paired 95% intervals. The five-call gain on the project exams comes from Commerce and OpenBot, the two repositories we used most during development.
+
+Table 3. Training stages on the project exams. Both stage 2 runs start from the same stage 1 checkpoint. The earlier run without recitation also used less practice. Costs are in thousands of weighted tokens. Used is the mean number of calls. E₂ includes zero and five calls, and E₃ also includes twenty. A dash marks a policy we did not evaluate.
+
+Figure 5. Expertise on the two StudyBench exams. Each step gives the best mean score an agent can afford. With budget percentiles on the horizontal axis, the area under each curve equals expertise. Shading marks budgets where only the adapter can answer. The right panel splits the difference in expertise (adapter minus base) by budget range, averaging the two exams and weighting each range by its probability.
+
+Figure 6. Generation without tools on the 50 StudyBench questions. Each line joins two means over three answers to the same question. The ordering is the same in both panels. The adapter produces less reasoning on every question, even when it writes a longer visible answer. The vertical scales differ.
+
+Table 4. Expertise by checkpoint assignment. Recall means answering without tools. Search covers both call limits. The last two columns compare using the adapter only for recall with using the base model throughout and using the adapter throughout. Intervals pair questions across assignments. We reuse the trials from Table 2 and omit loading costs.
+
+Figure 7. Effect of the minimum budget on expertise. We vary the lower limit of the budget distribution and keep the model responses fixed. Positive values favor the adapter. The diamond marks the standard minimum of 3,000 weighted tokens. Bars show paired 95% intervals at selected minima.
+
+Figure 8. Attribution of a cart update in the Commerce question from Figure 3. The user reports that setting the quantity to zero leaves one unit. The rubric awards credit for locating the conversion. We show the execution path and paraphrase the first answer in each condition. Scores refer to this rubric item.

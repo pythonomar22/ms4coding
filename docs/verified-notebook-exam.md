@@ -1,0 +1,17 @@
+# First private exam evaluation of the verified example notebook
+
+At the owner's request, evaluate one fixed development candidate on the original 50-question commerce and 50-question OpenBot exams at direct and k5. This evaluates the unaided base model with an external repository-specific memory available during answering. The exact candidate is the combined first-edition passive behavior bank, ordinary question-only BM25 over its text, and the previously implemented two-label applicability decision at 0.90 in both label orders. Use the verified page on acceptance and the ordinary no-study prompt on decline. Pin the bank fingerprints before reading exam questions. Use the original three rollouts, judge, 3,000-token anchor and input/6 plus output accounting. The check only gets the visible user question and top page. Its full token cost is charged on every applicable candidate lookup, at either answer budget. Do not retune on the exam.
+
+On abstention reuse the exact original no-study draws and grades, since the final answer prompt, serving weights and tools are identical. On acceptance use the official free OpenAI-compatible exam answer path and original blinded rubric grader. Record new draws and their answers separately from the archived comparisons. Report 50 questions per repository, reader admissions, counts of shared and fresh answers, direct/k5 scores and costs, E2 against both archived controls, and a paired question bootstrap for both differences. Average the repository frontiers equally after scoring. A win requires a positive pooled lower question bound over both references, a positive point margin over both in each application, and k5 accuracy within five points of base in each. These two exam pools will have been used for this fixed candidate. Later adaptive design requires separate confirmation. Paid k20 remains a separate budget.
+
+## Exam outcome
+
+The applicability check received only each question and its top retrieved page. It elected to show a page on **0/50 commerce and 0/50 OpenBot questions**. The standard answering prompt and weights were therefore identical to no study for every one of the 600 assignments. Their original graded responses were reused. Each received the full additional cost of two real reader calls. The evaluation confirmed all 1,200 underlying answer and grade records, including the original sheet controls, against the archived exam questions, costs and expertise.
+
+| Direct and k5 expertise | No study | Original sheet | Verified notebook | Reader effective tokens per answer |
+|---|---:|---:|---:|---:|
+| Commerce | 4.96 | 4.27 | 4.93 | 206.5 |
+| OpenBot | 5.96 | 4.54 | 5.89 | 214.5 |
+| Equal-repository mean | 5.46 | 4.40 | 5.41 | 210.5 |
+
+Against no study the pooled difference was −0.051 [−0.061, −0.043]. Against the original sheet it was +1.006 [+0.488, +1.540]. No-study and the notebook had identical direct and k5 rubric scores. The original no-study trials used the 64K free endpoint and the archived cheatsheet trials used the regular endpoint for the same base weights. This comparison qualifies neither high-budget evaluation of this candidate nor a four-repository win. The applicability check may have missed useful pages and the study bank may lack relevant facts. Its zero admissions establish the deployment outcome but do not distinguish those explanations. Complete test result (`runs/verified-notebook-exam/analysis/decision.json`)

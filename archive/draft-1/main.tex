@@ -1,0 +1,842 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath}
+\usepackage{newtxtext,newtxmath}
+\usepackage{iftex} % the sans of the figures: Helvetica under either engine
+\ifPDFTeX\usepackage[scaled=0.9]{helvet}\else
+\setsansfont{texgyreheros}[Extension=.otf, UprightFont=*-regular, BoldFont=*-bold, ItalicFont=*-italic,
+  BoldItalicFont=*-bolditalic, Scale=0.9]\fi
+\usepackage{microtype}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{float}
+\usepackage{array}
+\usepackage[round,authoryear]{natbib}
+\usepackage{xcolor}
+\usepackage[colorlinks,linkcolor=blue!45!black,citecolor=blue!45!black,urlcolor=blue!45!black]{hyperref}
+\usepackage[font=small,labelfont=bf]{caption}
+\usepackage{enumitem}
+\usepackage{listings}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,fit,backgrounds}
+
+\definecolor{ours}{HTML}{0072B2}
+\definecolor{rule}{HTML}{BBBBBB}
+\lstset{basicstyle=\ttfamily\footnotesize, breaklines=true, breakatwhitespace=true, columns=fullflexible,
+  frame=single, rulecolor=\color{rule}, xleftmargin=3pt, xrightmargin=3pt, aboveskip=6pt, belowskip=6pt}
+\setlist{nosep,leftmargin=1.6em}
+\setlength{\parskip}{0.35em}
+\raggedbottom
+\frenchspacing
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+
+\makeatletter
+\newcommand{\tab}[1]{\@@input generated/#1.tex }
+\makeatother
+\newcommand{\E}[1]{E_{#1}}
+% a table at its natural size, shrunk only when wider than the line
+\newcommand{\fit}[1]{\resizebox{\ifdim\width>\linewidth\linewidth\else\width\fi}{!}{#1}}
+
+\title{Studying Alone: Recitation and Self-Distillation\\for Machine Studying}
+\author{Omar Abul-Hassan}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+\noindent In machine studying, a model is given a corpus and time to prepare, and is then scored on its
+expertise: how accurately it answers questions about the corpus, weighted by how cheaply. The paper that posed
+the problem found that weight updates did not raise expertise, whereas a cheatsheet written by the agent did. We
+revisit both results
+with a stronger model, Inkling~2~Mini, on four codebases and 250 questions, and we require that the model study
+without help: no other model writes its questions, answers or rewards. In our recipe the model takes notes on
+the code, writes itself a practice exam, and keeps the worked answers whose programs run. One LoRA adapter is
+then trained in two stages, first to recall its notes before answering and then to search and reason the way
+the model does without the adapter. Expertise rises from 7.3 with no study and 5.2 with a cheatsheet to 29.5,
+but the gain comes from cost and not from accuracy: a closed-book answer costs 3.5K tokens instead of 36K and
+scores three points lower. With twenty tool calls the unstudied model reaches 80\%, the cheatsheet adds nothing
+to it, and the studied model trails by eight points. On our exams the cheatsheet helps only at five calls, and
+its expertise is below that of no study on every codebase. We trace the adapter's gain at five calls to knowing where to
+look, which a simple search index also provides, and we show that two thirds to four fifths of the expertise
+gap closes when the baselines are also given short closed-book answers, and all of it when the metric starts
+to discount cost at 30K tokens instead of 3K. We also report what failed, including
+reinforcement learning with the model as its own judge. For a model that already searches well, what study
+bought was a cheaper answer.
+\end{abstract}
+
+\section{Introduction}
+
+An agent usually has its corpus long before it has its task. A coding agent may work in one repository for
+months, and the repository is there on the first day. Even so, an agent does most of its work after a question
+arrives: it searches, reads and reasons, and it does much of the same work again for the next question.
+\citet{li2026studying} call the alternative \emph{machine studying}: a model is given a corpus and time to study
+it, and is then tested on unseen questions with the corpus still at hand. An agent that can search could in
+principle buy accuracy by searching for longer, so the test does not measure accuracy alone. It
+measures \emph{expertise}, the area under the agent's accuracy curve as inference compute grows, weighted so
+that cheap answers count most.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[font=\sffamily\footnotesize,
+  card/.style={draw=black!22, fill=white, rounded corners=2pt, align=flush left, inner sep=4pt, text width=#1},
+  stage/.style={draw=ours, fill=ours!7, line width=0.7pt, rounded corners=2pt, align=flush left, inner sep=5pt,
+    text width=#1},
+  arr/.style={-{Stealth[length=2mm,width=1.6mm]}, draw=black!65, line width=0.7pt}]
+\node[card=4.4cm] (notes) {\textbf{Notes.} For each source unit, a summary and a list of facts, each tied to a
+  definition and its lines.};
+\node[card=4.4cm, below=1.8mm of notes] (exam) {\textbf{Practice exam.} Developer-style questions with the
+  lines that decide them and the points an answer should make.};
+\node[card=4.4cm, below=1.8mm of exam] (work) {\textbf{Worked answers.} Kept only if the program runs on the
+  real code and fails when those lines are mutated.};
+\begin{scope}[on background layer]
+\node[fit=(notes)(exam)(work), inner sep=5pt, fill=black!6, rounded corners=3pt] (mat) {};
+\end{scope}
+\node[anchor=south west, inner xsep=0pt, inner ysep=2.5pt, font=\sffamily\scriptsize\bfseries, text=black!60]
+  at (mat.north west) {STUDY MATERIAL, WRITTEN BY THE UNSTUDIED MODEL};
+\node[stage=3.8cm, right=8mm of mat] (s1) {{\color{ours}\textbf{Stage 1: recitation}}\\[2pt]
+  Train the adapter on all of it as exam conversations. Closed book, its thinking first names where the code is
+  and recalls its notes on it.};
+\node[stage=4.8cm, right=8mm of s1] (s2) {{\color{ours}\textbf{Stage 2: distillation}}\\[2pt]
+  On practice questions held out of stage 1, the adapter makes the first tool calls. The same model \emph{without}
+  the adapter continues with the 5 or 20 calls left and answers. Examples that the model itself grades as good
+  are kept, and the adapter is trained on those searches and that reasoning.};
+\draw[arr] (mat.east) -- (s1.west);
+\draw[arr] (s1.east) -- (s2.west);
+\node[below=5mm of s2, draw=ours, line width=0.7pt, rounded corners=7pt, inner xsep=7pt, inner ysep=3.5pt]
+  (out) {One adapter per codebase};
+\draw[arr] (s2.south) -- (out.north);
+\end{tikzpicture}
+\caption{The recipe. Everything on the left is written by Inkling~2~Mini before any training, and the teacher
+in stage 2 is the same model with the adapter switched off.}
+\label{fig:recipe}
+\end{figure}
+
+What a model learns by studying has to be kept somewhere. It can be written down and read again at test time,
+as a cheatsheet or a longer study that stays in the prompt, or it can be trained into the weights. The written
+form has been shown to help. Thinking about a context before the question arrives lowers the test-time compute
+needed for a given accuracy \citep{lin2025sleeptime, talaei2026proactive}. For weights, the first results were
+negative. On StudyBench, the benchmark that came with the problem, continued
+pre-training and supervised fine-tuning both lowered the expertise of a Qwen3.5-9B agent, and the only method
+that helped was a cheatsheet that the agent wrote for itself \citep{li2026studying}. Two questions were left
+open: whether study in the weights can raise expertise at all, and what either form of study buys on these
+questions once the tokens that an agent reads are counted.
+
+We return to the weights with a stronger model, and with the benchmark's own rule applied strictly. The model
+is Inkling~2~Mini, a reasoning model that is far stronger on these
+questions than Qwen3.5-9B. The rule is that the model studies alone: every note, practice question, answer,
+teaching signal and grade used during study comes from Inkling itself. The fine-tuning baseline of
+\citet{li2026studying} had a larger model write its questions, and we wanted to know what a model can get out of
+its own reading.
+
+Our recipe has two stages (Figure~\ref{fig:recipe}). Before any training, the model takes notes on every file
+or section of a file, writes a practice exam, and works through its own questions, keeping an answer only if its program runs
+against the real code. In the first stage, which we call \emph{recitation}, an adapter is trained on this
+material so that, before it answers a question closed book (that is, without tools), it recalls where the
+relevant code is and what its notes say about it. The resulting adapter answers cheaply, but it hardly searches
+when it is given tools. In the second stage, \emph{distillation}, the adapter starts a practice question that
+it has not studied and the same model without the adapter takes over from that point, searching further and
+then answering. The adapter is then trained on what the model without the adapter did.
+
+We evaluate on four codebases with 200 questions made for this work, and separately on the 50 questions
+released with StudyBench, and find the following.
+
+\begin{enumerate}[itemsep=3pt]
+\item Study without outside help raises expertise fourfold on our exams. Expertise over the three budgets
+($\E{3}$) goes from 7.3 with no study and 5.2 with the cheatsheet to 29.5 on our exams, and from 10.9 and 6.7 to
+25.8 on the original questions. With the
+metric as the benchmark defines it, the gain holds on each of our four exams, and it holds there under every
+weighting of input tokens that we tried (Sections~\ref{sec:results} and~\ref{sec:setup}).
+\item The gain comes from cost rather than accuracy. The studied model answers closed book for 3.5K tokens,
+whereas the unstudied model spends 36K to score three points higher. With five tool calls the studied model
+scores 50.4\%, between no study (46.9\%) and the cheatsheet (53.9\%), and with twenty calls it scores 71.9\%
+while both baselines score about 80\%. The gain accordingly depends on how steeply the metric discounts
+cost: when its weight starts to fall at 30K tokens instead of 3K, the gain is gone (Section~\ref{sec:cost}).
+\item The cheatsheet does not carry over to this model. On our exams it changes accuracy relative to no study
+by $+7.0$ points at five calls, $-6.1$ closed book and $-0.6$ at twenty calls, and its expertise is lower than that of no
+study on all four codebases and on the original questions. On the exams, nothing that we ran beats the unstudied
+model at twenty calls, whether in context or in weights (Section~\ref{sec:baselines}).
+\item The closed-book answer of a reasoning model is not cheap unless something makes it so. For the unstudied
+model it costs more than the five-call answer and scores less, which means that its expertise is determined by
+the tool budgets alone. Study provides a cheap answer, but so does a sentence asking for brevity: with that and
+similar controls, on 100 development questions held back until the recipe was frozen, the expertise gap falls
+from 20.5 points to between 3.8 and 6.9
+(Section~\ref{sec:cheap}).
+\item With tools, the adapter mainly helps the model find the right code. After five calls the studied model
+has far more of the code that decides a question in its context, and when both models are given the same lexical
+search index, the benefit of training at five calls falls from $+13.6$ points to $+0.1$
+(Section~\ref{sec:search}).
+\item More than twenty attempts to raise accuracy failed, among them short runs of reinforcement learning with
+self-written rubrics, the model as judge, and expertise as the reward. Where we have a measurement that
+explains a failure, we report it (Section~\ref{sec:failed}).
+\end{enumerate}
+
+\section{Machine studying}
+\label{sec:background}
+
+\paragraph{The problem.} We follow the definitions of \citet{li2026studying}. An agent is a model in a harness
+with tools. It is given a corpus that is too large for its context window and that comes with no labels,
+rewards or sample tasks; in our case the corpus is a code repository. A \emph{study procedure} is anything that
+the agent does to itself with the corpus before the test. It may write notes that go into its prompt, build an
+index, or train its weights. There are two restrictions: the procedure does not know the test questions, and
+the studying has to be the agent's own. A guide written by a person does not count, and neither, according to
+the post that accompanies the paper,\footnote{\url{https://jacobxli.com/blog/2026/machine-studying/}} does
+steering from a larger model. The test is open book, in that the questions are new and the agent still has the corpus and its tools when it
+answers them.
+
+\paragraph{Expertise.} With the corpus at hand, accuracy says little about what was learned, because accuracy
+can be bought with test-time compute \citep{snell2024scaling}: the agent can read more files before each
+answer. What studying should change is the whole curve: higher accuracy at the same cost, or the same accuracy
+at a lower cost. The agent is therefore run at several inference budgets. We call an answer given with no tools
+\emph{closed book}, and name the other budgets by their limit on tool calls. Budget $j$ gives a mean cost $c_j$
+in tokens per answer and a mean accuracy $a_j$, and with the budgets sorted by cost, expertise is
+\begin{equation}
+E \;=\; \sum_{j=1}^{n} a^{\ast}_{j}\,\bigl[w(c_j)-w(c_{j+1})\bigr],
+\qquad w(c)=\min\!\bigl(1,\,3000/c\bigr),\quad w(c_{n+1})=0,
+\label{eq:expertise}
+\end{equation}
+where $a^{\ast}_{j}=\max_{i\le j}a_i$ is the best accuracy available at cost $c_j$ or less. The weight is 1 up
+to an \emph{anchor} of 3K tokens, which is about the length of one complete answer, and it halves each time the
+cost doubles beyond that. Nothing is earned below the cheapest measured point. An agent whose cheapest answer costs 3K tokens can
+therefore earn all of that answer's accuracy, whereas one whose cheapest answer costs 30K can earn a tenth of
+it. Expertise runs from 0 to 100, and the only way to a high value is to be accurate cheaply. Study compute is
+kept apart from the cost of an answer. The usual argument for this is that a corpus is studied once and asked
+about many times \citep{lin2025sleeptime, talaei2026proactive}; we report what our study costs in
+Section~\ref{sec:recipe}.
+
+\paragraph{What was known.} StudyBench \citep{li2026studying} has 30 questions on DSPy and 20 on OpenClaw, each
+a developer's request that is graded against a rubric, and a third task on research literature that we do not
+use. Its authors ran a Qwen3.5-9B agent at four budgets (closed book, up to five tool calls, up to twenty, and
+exactly twenty) and compared three kinds of study. On DSPy, continued pre-training on the code or on its
+documentation lowered expertise from 6.5 to 3.7 and 3.9. Supervised fine-tuning on question--answer pairs,
+for which a larger model wrote the questions, raised closed-book accuracy, but it did not help once the agent could search, it made
+answers longer, and expertise fell to 3.3. A cheatsheet written by the agent raised expertise to 9.7, and from
+7.6 to 8.2 on OpenClaw. For a study kept in context, \citet{talaei2026proactive} later found that 128K tokens
+of it let an agent with a test budget of 64 tokens reach the accuracy that otherwise takes seven times that
+budget on StudyBench, with both budgets counted in generated tokens.
+
+\section{Setting}
+\label{sec:setup}
+
+We keep this formulation and change the measurement in a few places. This section gives the reason for each
+change, and Table~\ref{tab:differences} summarises them.
+
+\paragraph{What we keep.} We keep the problem as stated, the estimator of Equation~\ref{eq:expertise} with its
+constants, and the separate accounting of study compute. We also keep the agent of \citet{li2026studying} (a
+ReAct loop \citep{yao2023react} with \texttt{grep}, \texttt{glob} and \texttt{read\_file}), three rollouts per
+question, their grader prompt, their cheatsheet baseline, and DSPy and OpenClaw at their commits.
+
+\begin{table}[t]
+\centering\small
+\caption{Our measurement next to that of \citet{li2026studying}.}
+\label{tab:differences}
+\begin{tabular}{@{}L{3.1cm} L{5.6cm} L{6.4cm}@{}}
+\toprule
+ & \citeauthor{li2026studying} & This paper \\
+\midrule
+Studied model & Qwen3.5-9B & Inkling~2~Mini \\
+Cost of an answer & generated tokens & input tokens / 6 + generated tokens \\
+Budgets & closed book; $\le$5 calls; $\le$20; exactly 20 & closed book; $\le$5 calls; $\le$20 \\
+Corpora & DSPy, OpenClaw, ML literature & DSPy, OpenClaw, Commerce, OpenBot \\
+Questions & 30 + 20, generated by GPT-5.4 from real user questions and issues, human-verified & 4 $\times$ 50 made for this
+work; theirs as a second test \\
+Other models in study & a larger model writes the fine-tuning questions; general data restores behaviour &
+none, and no data but the codebase \\
+Grading & standard and lenient; lenient reported & lenient \\
+Uncertainty & mean of three rollouts & 95\% intervals over questions; paired differences \\
+Model selection & -- & two codebases to develop on, two held out; every exam look listed \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Cost of an answer.} \citet{li2026studying} measure the cost of an answer in generated tokens. That
+is a reasonable measure for a closed-book answer, but with tools the agent mostly reads: at twenty calls the
+unstudied model takes in 334K prompt tokens per answer and writes 28K. If only generated tokens are counted,
+reading is free, and so is a cheatsheet that is included in every prompt. We therefore charge an input token at
+one sixth of an output token. Input is cheaper to serve than output, and most of an agent's prompt is a prefix
+that it has sent before (four fifths of the prompt tokens at twenty calls were cache hits). Tinker, the
+service that hosts the model, prices a prompt token at 0.3 of a sampled one \citep{tinker2025}, and we set the
+weight below that. The ranking of the systems does not depend on the exact value. Because the tokens of every call are logged,
+Appendix~\ref{app:weights} can recompute expertise with input weighted at 0, 1/6, 0.3 and 1: the studied
+model's lead over no study on the exams stays between 20.2 and 22.7 points, and the cheatsheet stays below no
+study throughout.
+
+\paragraph{Budgets.} The fourth budget of \citet{li2026studying} forces exactly twenty tool calls, because
+Qwen3.5-9B stops early when it is allowed to: it scores 9.6\% on DSPy with up to twenty calls and 29.4\% when
+forced. Inkling does not stop early. When it is allowed twenty calls it makes 19.9 on average, so the forced
+budget would repeat the voluntary one, and we drop it. Twenty-call trials need an endpoint with a larger window, which is
+paid for by the token (Appendix~\ref{app:harness}), so most of the development used only the first two budgets.
+We report expertise over those two, $\E{2}$, alongside expertise over all three, $\E{3}$.
+
+\paragraph{Model.} Inkling~2~Mini is an open-weights reasoning model from Thinking Machines Lab with 26.4B
+parameters \citep{inkling2mini}. We sample from it and train LoRA adapters for it through the Tinker API
+\citep{tinker2025}. On the original StudyBench questions Qwen3.5-9B scored between 2\% and 16\% at the three
+voluntary budgets under its authors' judge, and Inkling~2~Mini scores 27\%, 48\% and 70\% under ours
+(Table~\ref{tab:original}). A study method therefore has to beat an unstudied model that is already competent,
+and that gets most of the way with twenty calls of search.
+
+\paragraph{Study without other models.} No other model takes part in study, and the codebase is the only data.
+The questions, answers, teacher and grades used during study all come from Inkling~2~Mini. Two OpenAI
+models are used only as examiners. GPT-6.1~Terra grades the answers and wrote the development questions.
+GPT-6.2~Astra wrote a further 100 development questions on Commerce and OpenBot that stayed unused until the
+recipe was frozen, and we call these the \emph{fresh questions}. We also train with reasoning enabled, whereas
+\citet{li2026studying} disable it, because the recitation takes place in the reasoning.
+
+\paragraph{Questions and codebases.} Fifty questions are too few to separate differences of a few points. We
+made 50 questions for each of four codebases in the
+StudyBench format: a developer's request, usually for a small program that exercises some behaviour of the
+code, together with a reference answer, a rubric of weighted claims, and the source lines that support them.
+The codebases are Commerce (\texttt{anthropics/commerce-agents}, 571 files), OpenBot
+(\texttt{CopilotKit/OpenBot}, 1,385 files), DSPy \citep{khattab2024dspy} (470 files) and OpenClaw (14,360
+files, 2.8M lines). Having four lets us develop on two and hold two out. We also run the original 50 questions
+unchanged as a second test.
+
+\paragraph{Grading and intervals.} The standard grade in StudyBench gives zero to an answer whose program fails
+a compile check, while the lenient grade does not, and \citet{li2026studying} report the lenient one. We use
+the lenient grade throughout, with GPT-6.1~Terra scoring each rubric claim as 0, 0.5 or 1, and we measure
+execution separately (Appendix~\ref{app:fresh}). The accuracy of a question is the weighted sum of its claims,
+on a scale from 0 to 100. All intervals are 95\% bootstrap intervals over questions, and we compare systems by
+paired differences. The input, cached and generated tokens of every call are logged, and each table and figure
+in this paper is built by a script from those logs and the stored grades.
+
+\paragraph{Baselines.} The \emph{no study} baseline is the model unchanged. For the \emph{cheatsheet} baseline,
+the model explores the repository for fifty tool calls and writes itself a sheet of under 2,000 words, which is
+then placed in its prompt for every question. The baselines and the studied model run in the same harness, at
+the model's default reasoning effort and sampling settings (Appendix~\ref{app:harness} gives the prompts).
+
+\paragraph{Protocol.} We developed the recipe on Commerce and OpenBot, using 162 development questions written
+by the judge model (Appendix~\ref{app:dev}). DSPy and OpenClaw were held out: nothing was generated, trained or evaluated on them except
+to train and examine a frozen recipe. The hold-out began after the first three days of the project, during
+which exploratory methods were tried on all four codebases and some were scored against exam text; none of
+them is part of the recipe. We looked at exam results on twelve occasions, four of which were full evaluations
+of a studied model, and we reanalysed stored exam answers on two more (Appendix~\ref{app:looks} lists them
+all). The original StudyBench questions were run once, after everything else was frozen.
+
+\section{The recipe}
+\label{sec:recipe}
+
+\paragraph{Study material.} The study material is written by the unstudied model at its highest reasoning
+effort, and it has three parts. For each source unit (a file, or a section of a long file) the model writes
+\emph{notes}: a summary and a list of facts (we ask for 4 to 12), each tied to a definition and its line range
+and each also phrased as a user might ask about it. It then writes a \emph{practice exam} in the format of the
+real one. A practice question concerns either one unit and the units most closely linked to it, or five linked
+units with evidence in at least three files, and it comes with the lines that decide it (its evidence) and the
+points that an answer should make (its answer points). Finally, the model writes \emph{worked answers} to its own questions with
+the evidence in front of it. We keep an answer only if its program imports the real code, has at least two
+assertions that execute, and stops passing when the evidence lines are mutated. About half of the attempts pass
+this check (710 of 1,384 on Commerce). Appendix~\ref{app:material} gives counts and examples.
+
+\paragraph{Stage 1: recitation.} All of the material is rendered as exam conversations, both closed book and
+with tools, and a rank-32 LoRA adapter \citep{hu2022lora} is trained on the model's own turns for three epochs
+(Appendix~\ref{app:training}).
+The important design choice is the form of the closed-book thinking, which first names where the deciding code
+is, then recalls up to six facts from the notes about that code, word for word, and only then answers. On the
+Commerce development questions, two seeds of this stage score 30.3\% and 31.2\% closed book, compared with
+24.2\% and 21.9\% for two seeds of an earlier version of the recipe, which had less practice material and no
+recall. The training conversations with tools
+begin with a single turn of read calls aimed at the evidence.
+
+\paragraph{Stage 2: distillation.} After stage 1 the adapter answers in 3K to 4K tokens, with or without tools.
+With tools it reads once and then answers, and its accuracy at five calls on the exams is nine points below
+that of the unstudied model (Table~\ref{tab:ladder}). The unstudied model behaves in the opposite way,
+searching repeatedly and reasoning at length, so we use it as the teacher. The adapter is given a practice
+question that was held out of stage 1 and makes its first turn of tool calls, which we call its opening
+move. From that state the same model, with the adapter switched off, uses the remaining calls of a five-call or
+twenty-call budget and writes an answer. The model then grades this answer against the answer points of the practice
+question, in the way that an exam answer is graded. We keep an example if its grade is at least 0.5 and is not
+below the grade of the adapter's own answer, which retains 66 to 87\% of the examples. From each kept example
+the adapter studies the teacher's tool calls after the opening move and the teacher's final reasoning up to the
+point where it starts to draft a program, but never the teacher's answer. The teacher has no privileged
+context: it sees what the student would see, and differs only in what it does next. Stage 2 continues from the
+stage-1 weights at half the learning rate. So that the notes are not forgotten, the adapter also trains on the
+stage-1 material alongside the new examples. Each stage-1 example is seen once per epoch, except those that end
+in an answer after tool calls, which are left out.
+
+\paragraph{Cost of studying.} The two training runs process 105M to 310M tokens per codebase, which costs \$79
+to \$232 at Tinker's list price, or \$555 for the four codebases. Writing the material adds about \$60 per
+codebase in the calls that we logged, which do not include the worked answers. At list prices a closed-book
+answer costs about 1.8 cents without study and 0.2 cents with it, so the logged study cost for Commerce of
+roughly \$150 is recovered after some 9,000 closed-book questions; with five calls a studied answer costs
+slightly more than an unstudied one. OpenClaw is too large to study
+in full. The model wrote notes for all 5,732 of its source units, but the adapter studies the notes of only
+1,500 units (three facts each), a practice exam written over the 400 most-referenced groups of units, and one
+verified answer per question. Appendix~\ref{app:material} records one further difference between the codebases, and
+Appendix~\ref{app:cost} itemises the cost.
+
+\section{Results}
+\label{sec:results}
+
+\begin{table}[t]
+\centering\small
+\caption{The four exams. Accuracy (\%) and thousands of tokens per answer at each budget, and expertise over
+the three budgets. The best value in each column is bold. Intervals and paired differences are in
+Appendix~\ref{app:full}.}
+\label{tab:main}
+\begin{tabular}{l rr rr rr r}
+\toprule
+ & \multicolumn{2}{c}{Closed book} & \multicolumn{2}{c}{Five calls} & \multicolumn{2}{c}{Twenty calls} & \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}
+ & Acc & Tok & Acc & Tok & Acc & Tok & $\E{3}$ \\
+\midrule
+\tab{tab_main}
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figures/fig_curves.pdf}
+\caption{Accuracy against the tokens an answer costs, over the four exams together (left) and on each exam
+(right). A line joins one system's three budgets. The studied model's closed-book answer sits next to the 3K
+anchor, whereas the baselines' closed-book answers cost more than their five-call answers.}
+\label{fig:curves}
+\end{figure}
+
+Table~\ref{tab:main} and Figure~\ref{fig:curves} give the results on the four exams. We begin with the two
+baselines, because they already behave differently from those in \citet{li2026studying}.
+
+\subsection{The baselines}
+\label{sec:baselines}
+
+\paragraph{No study.} Closed book, the unstudied model writes 36K tokens per answer, most of them hidden
+reasoning, and scores 33.8\%, whereas with five tool calls it writes 20K and scores 46.9\%. When it has no code
+to look at, the model reasons at length about what the code probably does, and as a result the budget without
+tools is both its most expensive in generated tokens and its least accurate. For Qwen3.5-9B the same budget was
+the cheapest, at 4K tokens.
+
+\paragraph{Cheatsheet.} On our exams the cheatsheet helps at five calls and at no other budget. Relative to no study, it
+changes accuracy by $+7.0$ points $[+4.5, +9.5]$ at five calls, by $-6.1$ $[-7.8, -4.2]$ closed book and by
+$-0.6$ $[-2.2, +1.1]$ at twenty calls. On DSPy, \citet{li2026studying} saw the unstudied agent overtake the
+cheatsheet only when it was forced to make twenty calls, but Inkling makes its twenty calls without being
+forced and reaches 80.0\% without notes. The cheatsheet also costs tokens, because it is part of every prompt
+and it lengthens the reasoning: closed book, the model writes 49K tokens with it, reaches the token limit in
+216 of 600 answers and returns nothing in 118. Its expertise is lower than that of no study on all four codebases (5.2
+compared with 7.3, a difference of $-2.1$ $[-2.5, -1.8]$), on the original StudyBench questions (6.7 compared
+with 10.9), and on those questions when cost is counted in generated tokens only, as in the original paper
+(12.7 compared with 18.6). The one study method that worked for Qwen3.5-9B therefore does not work for this
+model, and on the exams no method that we ran beats no study at twenty calls.
+
+\subsection{The studied model}
+
+\paragraph{Expertise.} The studied model has an $\E{3}$ of 29.5, compared with 7.3 for no study and 5.2 for the
+cheatsheet. The paired difference is $+22.2$ $[+20.0, +24.7]$ over no study and $+24.4$ $[+22.1, +26.8]$ over
+the cheatsheet, and the gain is clear on every codebase, ranging from $+14.8$ on OpenClaw to $+27.7$ on
+OpenBot.
+
+\paragraph{Accuracy.} Figure~\ref{fig:diff} shows the same comparison in terms of accuracy. Closed book, the
+studied model is 3.1 points below no study and 3.0 above the cheatsheet; with five calls it is 3.6 above no
+study and 3.4 below the cheatsheet; and with twenty calls it is below both, by 8.2 and 7.6 points. These
+averages hide differences between the codebases. On OpenBot the studied model beats no study by 17.5 points
+with five calls and is ahead of both baselines closed book, and on Commerce it matches the cheatsheet with five
+calls. On DSPy it matches no study up to five calls but falls 13 points behind at twenty. OpenClaw is the
+weakest case, at about ten points below no study at every budget. It is the only codebase that was studied in
+part, and in earlier exam runs 15--19\% of the adapter's file reads failed there, compared with 3--5\% on the
+other three.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figures/fig_diff.pdf}
+\caption{The studied model minus each baseline, in points of accuracy, with 95\% intervals over questions.}
+\label{fig:diff}
+\end{figure}
+
+\subsection{The original StudyBench questions}
+
+Table~\ref{tab:original} repeats the comparison on the questions released with StudyBench, with the DSPy and
+OpenClaw adapters unchanged. $\E{3}$ is 25.8 for the studied model, compared with 10.9 for no study and 6.7 for
+the cheatsheet. Its accuracy is below that of no study at each budget (by 4.0, 3.3 and 7.1 points) and further
+below that of the cheatsheet, which on these questions is a few points ahead of no study at every budget. On
+OpenClaw the studied model scores 15.6\% closed book, compared with 24.0\% for no study. When only generated
+tokens are counted, as in the original paper, expertise is 28.2 compared with 18.6 and 12.7, and on OpenClaw
+alone the studied model is level with no study (22.5 and 22.2; Appendix~\ref{app:original}).
+
+\begin{table}[t]
+\centering\small
+\caption{The original StudyBench questions, run once. Same columns as Table~\ref{tab:main}.}
+\label{tab:original}
+\begin{tabular}{l rr rr rr r}
+\toprule
+ & \multicolumn{2}{c}{Closed book} & \multicolumn{2}{c}{Five calls} & \multicolumn{2}{c}{Twenty calls} & \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}
+ & Acc & Tok & Acc & Tok & Acc & Tok & $\E{3}$ \\
+\midrule
+\tab{tab_original}
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Where the gain comes from}
+\label{sec:analysis}
+
+The studied model has four times the expertise of the baselines and no more accuracy. This section accounts
+for the difference.
+
+\subsection{The gain comes from cost}
+\label{sec:cost}
+
+The studied model's closed-book answer costs 3.5K tokens, because its thinking consists of a few lines of
+recalled notes before it answers. Figure~\ref{fig:area} draws expertise as an area: the horizontal axis is
+stretched so that equal widths carry equal weight, and the area under each staircase is the $\E{3}$ of that
+system. The first step of the studied model, at 3.5K tokens, covers about three quarters of the axis and
+accounts for about four fifths of its expertise. The baselines do not get on the board until 17K to 42K tokens,
+since their closed-book answers cost more than their five-call answers and score less, and so contribute
+nothing.
+
+In a replication on 100 fresh development questions (Appendix~\ref{app:fresh}) we split the expertise gain into
+a part due to cost and a part due to score, by swapping first one and then the other between the two systems.
+Of the 20.5 points gained over no study, 19.9 come from cost and 0.5 $[-0.6, +1.5]$ from score.
+
+The anchor of the metric tells the same story. Appendix~\ref{app:weights} recomputes $\E{3}$ with the weight
+starting to fall at 1K, 10K and 30K tokens instead of 3K. On the four exams the studied model's lead over no
+study is 22.2 points at 3K and 15.9 at 10K, and at 30K it is $-1.8$ $[-3.9, +0.7]$: a lead remains on OpenBot
+($+10.9$), Commerce is level, and DSPy and OpenClaw are about eleven points behind. OpenClaw is already level
+at 10K. On the original questions the lead is gone at 10K ($-1.3$ $[-6.1, +3.2]$), and at 30K the studied
+model is behind ($-5.4$ $[-10.3, -1.0]$). Once the metric stops separating a 3.5K-token answer from a 30K-token
+one, it ranks the systems by their accuracy with tools.
+
+\begin{figure}[t]
+\centering
+\includegraphics{figures/fig_area.pdf}
+\caption{Expertise as an area, for the strongest and the weakest exam. Widths are proportional to the weight
+of Equation~\ref{eq:expertise}, and heights are the best accuracy reached so far.}
+\label{fig:area}
+\end{figure}
+
+\subsection{What each stage adds}
+
+\begin{table}[t]
+\centering\small
+\caption{Stage by stage on the four exams: accuracy (\%) and thousands of tokens. The first two studied rows
+were examined closed book and with five calls only.}
+\label{tab:ladder}
+\begin{tabular}{l rr rr rr rr}
+\toprule
+ & \multicolumn{2}{c}{Closed book} & \multicolumn{2}{c}{Five calls} & \multicolumn{2}{c}{Twenty calls} & & \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}
+ & Acc & Tok & Acc & Tok & Acc & Tok & $\E{2}$ & $\E{3}$ \\
+\midrule
+\tab{tab_ladder}
+\bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:ladder} shows the contribution of each stage. An earlier recipe, with less practice material and
+no recall step, scores 22.3\% closed book, and recitation raises this to 27.5\%. Stage 2 adds twelve points
+with five calls, because the adapter now continues to read, while its answers grow from 4K to 29K tokens. The
+twenty-call examples add 4.8 points $[+2.5, +7.2]$ at twenty calls and leave the other budgets unchanged.
+
+\citet{li2026studying} found that fine-tuning on question--answer pairs did not compound with search and made
+answers longer. Stage 1 on its own does not compound with search either, although its answers are shorter. It
+is stage 2 that makes study compound with search, at least up to five calls.
+
+Expertise ranks the stages in the opposite order. Stage 2 raises accuracy at both budgets, yet $\E{2}$ falls
+from 31.7 to 28.7, because an answer at 30K tokens is weighted at a tenth and the extra tokens cost more than the
+extra accuracy earns. Had we tuned for expertise alone we would have stopped after stage 1, with a model that
+is worse than no study as soon as it is given tools.
+
+\subsection{With tools, the adapter learned where to look}
+\label{sec:search}
+
+On the development sets we measured how much of the code that decides a question (the lines cited as its
+evidence) has been shown to the model after five calls, which we call being on screen: 28\% for no study, 52\% with the
+cheatsheet and 66\% for the studied model. On the fresh questions the corresponding figures are 16\% for no study and 46\% for the
+studied model, and the difference has disappeared by twenty calls (0.9 points).
+
+If this is the mechanism, then giving both models a search index should remove the gain, and it does. We built
+a simple lexical index over the code and scripted one search on the question as the first tool call. With the
+ordinary tools, training adds $+13.6$ points $[+10.0, +16.9]$ at five calls on the fresh questions, whereas
+with the shared index it adds $+0.1$ $[-2.6, +2.8]$. Adding the model's own notes and practice questions to the
+index, as doc2query does \citep{nogueira2019doc2query}, helps both models further, and helps the unstudied one
+more (Appendix~\ref{app:index}). At five calls, then, the adapter serves as an index stored in the weights, and
+a cheap external index does as well.
+
+\subsection{The twenty-call gap}
+\label{sec:k20}
+
+From five calls to twenty, no study gains 33 points, the cheatsheet 26 and the studied model 21. Search does
+not explain the shortfall: on the development sets the studied model ends a twenty-call trial with 96\% of the
+deciding lines on screen, the same as the unstudied model. The loss occurs in what the model writes afterwards.
+As a diagnostic, we let the adapter make the first turn and then had the unstudied model continue and answer,
+and the score returned to 87--88\% on the development sets, which is the level of no study.
+
+Before the twenty-call examples were added, the adapter reasoned for about as long as the unstudied model
+before its final answer (29K compared with 31K characters), but the answer that it then wrote was a quarter
+shorter. Where it lost rubric claims to the unstudied model, the grader's reason was three times as often that
+something had been left out as that something was wrong. Stage 1 teaches terse answers, which is what makes
+them cheap, and the habit persists at a budget where a longer answer would score more. The twenty-call teacher
+examples recover part of the loss. One attempted fix made things worse. We had the teacher's final answers
+checked by execution and trained the adapter to write them, and accuracy at twenty calls fell by 9.8 points
+$[-12.3, -7.5]$ on the development sets, because the adapter had learned to stop thinking where the taught
+reasoning stopped (8.9K characters of final thinking, down from 29.3K).
+
+\subsection{How much rests on the baselines' closed-book answer}
+\label{sec:cheap}
+
+\begin{table}[t]
+\centering\small
+\caption{Expertise on 100 fresh development questions (Commerce and OpenBot) when every system may also use
+cheaper closed-book policies. The two tool budgets are the same in every row.}
+\label{tab:cheap}
+\begin{tabular}{l rrr r}
+\toprule
+Closed-book answers available & No study & Cheatsheet & Studied & Studied $-$ no study \\
+\midrule
+\tab{tab_cheap}
+\bottomrule
+\end{tabular}
+\end{table}
+
+The baselines were run as the benchmark defines them, with the model's default reasoning. Nobody asked the
+unstudied model to be brief. When we did, with one added sentence, its closed-book answer on the fresh
+questions went from 27.4\% at 27.5K tokens to 25.2\% at 6.7K. Table~\ref{tab:cheap} gives every system the same
+additional closed-book policies: the instruction to be brief, a hard cap of 3K tokens, a prefill that starts
+the visible answer immediately, and a request to commit to a prediction when unsure. The studied model's lead
+in $\E{3}$ then shrinks from 20.5 points to 6.9, and to 3.8 when the last policy is included. The hard cap on
+its own is not enough, because the unstudied model spends the cap on hidden reasoning and returns nothing in
+56\% of its answers.
+
+The headline gain therefore depends on a closed-book baseline that nobody would deploy. A lead of four to seven
+points survives the control, and the studied model obtains its cheap answer without special prompting or
+decoding. We report the benchmark's number in Table~\ref{tab:main}, but we think that the controlled number is
+the better guide to what study bought.
+
+\section{What did not work}
+\label{sec:failed}
+
+\begin{table}[t]
+\centering\footnotesize
+\caption{Some of what we tried. Numbers are on the development questions (Commerce, or Commerce and OpenBot)
+and compare each variant with the adapter it started from, in points of accuracy. Appendix~\ref{app:tried} has
+the full ledger.}
+\label{tab:failed}
+\begin{tabular}{@{}L{4.6cm} L{3.5cm} L{7.4cm}@{}}
+\toprule
+Idea & Result & What we found \\
+\midrule
+Policy-gradient RL, six short runs, on opening moves and on whole answers; in the last the model judges as
+the exam does and expertise is the reward &
+no gain in accuracy; the last two made answers about 6\% cheaper &
+The reward mostly pays the rollout whose reads happened to land. The judge was good enough: it orders 79\% of
+separated answer pairs as Terra does. \\
+\addlinespace
+The adapter's own best answers as study, ranked by the model as judge &
+closed book $-1.4$, five calls $-0.8$ &
+The ranking is right (first choice of three scores 41.1 against 35.2), but only 5--14\% of the answers'
+programs run. \\
+\addlinespace
+273 more verified answers & closed book $-2.4$, $\E{2}$ $-4.8$ &
+More questions of the same kind do not improve aim on unseen ones. \\
+\addlinespace
+Notes seven times as dense & closed book $-4.1$ &
+The recall broke: 78\% of recited facts matched no studied fact. \\
+\addlinespace
+Answer points of all 5,300 practice questions as the recall & closed book $-2.0$ $[-4.5, +0.4]$ &
+On an unseen question the adapter writes in the manner of the points without their content. \\
+\addlinespace
+Teacher's verified answers as the final turn & twenty calls $-9.8$, five calls $-5.7$ &
+The adapter stops thinking early (Section~\ref{sec:k20}). \\
+\addlinespace
+A map of the codebase in the prompt & closed book $-2.6$ $[-4.8, -0.4]$ &
+Costs 11--22K tokens per call and overflows the 64K window on OpenBot. \\
+\addlinespace
+A symbol index studied into the weights & $\E{2}$ $+0.2$ and $+1.8$, within noise &
+Programs that run: 6\% before and after. A failing program is wrong in several places at once. \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:failed} lists the main attempts to raise accuracy. We describe the reinforcement-learning runs
+in more detail, because \citeauthor{li2026studying} suggest, in the post that accompanies their paper, that
+with enough study compute the most powerful approach may be on-policy RL in which the agent writes its own
+questions and rubrics, judges its own rollouts and is rewarded for cheaper ones. We tried this at small scale,
+in six policy-gradient stages of 25 to 40 updates, each starting from a supervised adapter. Four of them
+rewarded the opening move for the evidence that its reads showed, or the whole answer by the model's own grade.
+The other two rewarded whole answers to unstudied practice questions, the first with the model's grade and
+program checks minus a price on tokens, and the second in the form that the post describes: Inkling judges
+each rollout against the rubric of the practice question as the exam's judge would, and the reward is that
+score multiplied by the expertise weight of the answer's cost. None of the six raised accuracy. The last two
+made answers about 6\% cheaper, and one opening-move stage lost seven points closed book. Rollouts of one
+question differ mainly in whether their first reads happened to hit the right file, so the gradient rewards
+luck in search and the answers themselves barely change. These runs fall far short of the compute that the post
+has in mind, and a test at scale from the stage-2 adapter, where each rollout costs about six cents, was beyond
+our budget.
+
+Two changes did help but are not in the recipe. When the closed-book thinking quotes source lines instead of
+notes, closed-book accuracy rises by 3.7 points $[+1.7, +5.7]$. However, an adapter trained to recall lines
+also searches from memory, and it lost 4.9 points at five calls when a search index was available. Training the
+adapter to quote after stage 2, rather than before it, kept both the closed-book gain and the five-call
+accuracy on Commerce, but we did not get to measure that order at twenty calls or on a second codebase. The
+other change is the search index of Section~\ref{sec:search}. With the model's notes and practice questions as
+additional keys, it adds 8.8 points $[+5.6, +12.0]$ at five calls for the adapter on the fresh questions, and
+more for the unstudied model, which ends 3.2 points ahead.
+
+Across these attempts, what limits a closed-book answer is the choice of which knowledge to recall. When it is
+handed the twenty right facts, the Commerce adapter scores 45.8\% closed book, compared with 32\% on its own.
+Its own choice did not improve with more training on locations: it names 52\% of the deciding files closed
+book, and 50\% after we doubled the number of question-to-location pairs that it studies.
+
+\section{Discussion}
+\label{sec:discussion}
+
+\paragraph{What study bought.} On our exams the unstudied model reaches 80\% with twenty calls and no
+preparation, and on the development sets it then has 96\% of the deciding code in its context. At that budget
+search has already found the code, and the points still missing are lost after the search, in the answer. At
+smaller budgets study can change the price of getting to the code, and that is where our gain lies: a
+closed-book answer at a tenth of the tokens, and reads that reach the deciding code sooner at five calls.
+Studies kept in context behave similarly on StudyBench \citep{talaei2026proactive}: they buy accuracy when the
+test budget is tiny and tool calls when it is large. At a test budget of 64 tokens a 128K-token study is worth
+a sevenfold larger budget, although dense retrieval that fills the prompt
+to the size of a 16K-token study scores higher than that study does. At a test budget of 64K tokens the long
+study cuts tool calls about tenfold and changes accuracy by at most three points. If this holds generally, the
+value of studying a repository moves from accuracy to cost as models get better at search. We have one model,
+so this is a conjecture.
+
+\paragraph{Where to keep what was studied.} We compared three places. A cheatsheet in the prompt is read again
+with every question. It costs input tokens, it lengthened this model's reasoning, and on our exams it raised
+accuracy only at five calls. An adapter costs nothing to read. Its closed-book answer is short because the
+answers that it was trained on are short, and it is behind at twenty calls, where its answers are shorter than
+the unstudied model's. A lexical index outside the model, searched once with the question, matched the adapter's
+gain at five calls with no training. With that index the studied weights add nothing at five calls and are four
+to five points behind at twenty (Appendix~\ref{app:index}). This is one control on 100 development questions,
+but it suggests that knowledge of where things are is better kept in an index, which can be rebuilt when the
+code changes and leaves the model as it was. What the weights add is a short answer with no reading and no
+special prompt, and a sentence asking for brevity takes the unstudied model most of the way to one
+(Section~\ref{sec:cheap}).
+
+\paragraph{What the metric rewards.} Expertise is meant to reward an agent that answers well without spending
+much. Estimated from three budgets, it is decided largely by the cheapest answer
+(Section~\ref{sec:cost}), so three choices move it: the weight on input tokens, the baseline's closed-book
+prompt, and the anchor. The weight on input tokens changed no ranking in our runs, but it sets the price of
+anything kept in the prompt: at our rate, a 128K-token study would cost 21K tokens on every call that carries
+it. Asking the baseline to be brief removes two thirds to four fifths of the gap, and a tenfold larger anchor
+removes all of it. \citet{talaei2026proactive} found the weight too steep for their budgets: anchored at their
+smallest budget, the original weights would put 94\% of the mass on their two smallest budgets, and they use a
+flatter weighting instead. For work on this benchmark we suggest reporting accuracy at each budget beside the
+scalar, giving every system a cheap closed-book policy before comparing, reporting more than one anchor, and
+logging the input, cached and generated tokens of every call so that cost can be recomputed.
+
+\paragraph{What it would take to raise accuracy.} The teacher in stage 2 is the unstudied model, so what
+distillation passes on is that model's way of searching and reasoning, started from the adapter's opening move.
+Accuracy beyond the unstudied model's has to come from the study material. What ours mainly taught is where
+things are, which search also provides, and facts that help closed book only when the right ones are recalled;
+on Commerce the adapter names the deciding file about half of the time. Our attempts to teach the written
+answer itself lost accuracy or changed nothing (Section~\ref{sec:k20}, Table~\ref{tab:failed}). We did not
+try material about what the code does when it runs, beyond using execution to accept or reject a worked answer, and no system's programs pass often
+(Appendix~\ref{app:fresh}). That is where we would look next.
+
+\section{Limitations}
+
+The study uses one model and one training seed per adapter. On the development sets, two seeds of one recipe
+differ by three to five points of $\E{2}$ on a single set, which is small relative to the expertise gap but
+large relative to most of the accuracy differences that we report.
+
+Grading is done by a model with a lenient rubric that does not run the program. On the fresh questions we ran
+the programs separately. The studied model's answers pass an execution screen 16 points more often than the
+unstudied model's at five calls, so the rubric does not flatter the studied model in this respect, although no
+system's programs pass often (Appendix~\ref{app:fresh}). We did not check the judge's grades against a
+person's.
+
+We made the exam ourselves and looked at its results more than once (Section~\ref{sec:setup}). The
+twenty-call examples were added after an exam run showed the gap at twenty calls, although they were built
+using the development sets.
+
+The cheatsheet is a single draw per codebase. On the Commerce development sets, three cheatsheets from the same
+procedure score 69.3, 63.6 and 60.7 at five calls, so differences from the cheatsheet of less than five points
+should be read as ties.
+
+The 3K anchor favours a system with a very cheap first answer. Section~\ref{sec:cheap} shows how far the
+conclusion moves when the baselines are given one, and Section~\ref{sec:cost} how far it moves with the
+anchor.
+
+All four corpora are code repositories at pinned commits. We did not test another kind of corpus, and we did
+not measure how quickly an adapter goes stale as a repository changes. The repositories are public, and we do
+not know how much of each Inkling saw in pre-training. Benchmarks such as
+Code-QA-Bench \citep{zhang2026codeqabench} separate reasoning about code from memorised documentation, and ours
+does not.
+
+Our harness is a reimplementation. Every system runs in it under the same settings, so the comparisons are
+fair, but the absolute numbers should not be compared with those of \citet{li2026studying}, who use a different
+model, judge and token count.
+
+\section{Related work}
+\label{sec:related}
+
+\paragraph{Preparing before the task.} Spending compute on a context before a question arrives is older than
+the name machine studying. Sleep-time compute \citep{lin2025sleeptime} has a model reason about a context
+offline, and reports about five times less test-time compute for the same accuracy on two reasoning tasks.
+\citet{talaei2026proactive} set the study budget token by token and scale it to 128K-token studies and to a
+filesystem of 112M tokens. \citet{samuel2026syllabus} let a meta-agent decide which artifacts to build before
+the task is known, and find that larger study budgets do not reliably help. Other work prepares the environment
+instead of the prompt: Libra \citep{zhao2026libra} rewrites catalog files inside the repository, and Librarian
+Agents \citep{singh2026librarian} train a builder to reorganise a corpus into a workspace for a later agent.
+Dynamic Cheatsheet \citep{suzgun2025cheatsheet} and ACE \citep{zhang2026ace} maintain a written memory that is
+revised as queries come in. None of these changes the weights of the model that answers.
+
+\paragraph{Putting a corpus into the weights.} The plainest approach is to continue pre-training on the text
+of the new domain \citep{gururangan2020dont}, at the risk of forgetting what the model could do before
+\citep{ibrahim2024simple}. It also stores facts poorly: \citet{ovadia2023finetuning} find that unsupervised
+fine-tuning loses to retrieval on new knowledge. Later methods have the model write its own training text
+about the corpus, in the manner of Self-Instruct \citep{wang2023selfinstruct}. Synthetic continued pre-training
+\citep{yang2025synthetic} generates varied text about a small corpus, Active Reading \citep{lin2025active} lets
+the model choose its own ways of studying a document, and SEAL \citep{zweiger2025seal} has the model produce
+its own fine-tuning data. A second line is context distillation \citep{snell2022context}, which trains a model
+to behave as it does with a context in its prompt. With a corpus as the context, the result can be a trained KV
+cache \citep{eyuboglu2025cartridges}, a LoRA module for each document \citep{caccia2025knowledge}, or an adapter
+that a hypernetwork produces in one pass \citep{charakorn2026doc2lora}. Our study material belongs to the first
+line, with two differences: the answers are checked by running them against the code, and the material is
+rendered as agent conversations, with and without tools. The larger difference is in the test. As
+\citet{li2026studying} point out, these methods are mostly evaluated without the corpus, with the model that
+has it in context as the ceiling. In machine studying the corpus stays available, so the bar is a model that
+can search it.
+
+\paragraph{Recitation and self-distillation.} Both of our stages have precedents. RECITE
+\citep{sun2023recitation} prompts a model to recite relevant passages from memory before it answers a
+closed-book question. Our first stage trains that behaviour, and what the adapter recites is its own notes on
+the corpus. The second stage is a distillation \citep{hinton2015distilling} in which teacher and student share
+an architecture \citep{furlanello2018born}, and it is partly on-policy, as in DAgger \citep{ross2011dagger}
+and in on-policy distillation for language models \citep{agarwal2024onpolicy}: the student makes the first
+move, and the teacher continues from the state that the student reached. Unlike the teacher in context distillation,
+ours has no extra context. Having a model grade its own outputs to produce a training signal follows
+Self-Rewarding Language Models \citep{yuan2024selfrewarding}; we use such grades to filter the teacher's
+examples, and as the reward in the reinforcement-learning runs of Section~\ref{sec:failed}. Adding a model's
+predicted questions to the keys of a search index, as in our index control, is doc2query
+\citep{nogueira2019doc2query}.
+
+\paragraph{Repository-specific models.} SWE-Spot \citep{peng2026swespot} trains small repository experts from a
+teacher model, and SWE-QA-Pro \citep{cai2026sweqapro} trains repository QA agents with supervised
+fine-tuning followed by RL from AI feedback. JET \citep{choi2026jet} tunes an agent to stop exploring once it
+has enough information, a trade-off between calls and accuracy like the one between our two stages. SemCoder
+\citep{ding2024semcoder} trains on execution semantics, whereas our worked answers use execution only to
+verify. Our index control is the simplest form of repository retrieval, which \citet{rafiei2026deep} study for
+question answering and \citet{caumartin2026retrieval} for bug localisation.
+
+\paragraph{Cost as part of the score.} Expertise makes cost part of the score. \citet{kapoor2024agents} argue
+that agent benchmarks which report accuracy alone reach wrong conclusions about where gains come from, and that many have no proper hold-out. Reasoning models are
+known to spend more tokens than a problem needs \citep{chen2024overthinking}, and skipping the thinking step
+can score higher at small budgets \citep{ma2025nothinking}. Our unstudied model shows both
+(Sections~\ref{sec:baselines} and~\ref{sec:cheap}).
+
+\section{Conclusion}
+
+Inkling~2~Mini studied four codebases with no help from another model. Notes, a practice exam and verified
+answers, recited into an adapter and then extended by distilling the behaviour of the same model without the adapter, give closed-book answers
+at a tenth of the tokens and four times the expertise on our four exams. The adapter answers briefly because
+it was trained to, and with tools it mostly knows where things are, which saves a few searches. It does not
+make any answer more accurate than that of the unstudied model once that model has twenty calls, and neither
+does a cheatsheet. The gain in expertise is a gain in cost, so its size depends on how the metric
+discounts cost: it shrinks when the baselines are asked to be brief, and it is gone when the anchor is moved
+from 3K to 30K tokens. Three things follow for the benchmark: the cost of an answer should include what the
+agent reads, every system should be given a cheap answer before systems are compared, and expertise should be
+reported at more than one anchor. The open problem is the one that \citet{li2026studying}
+posed, in a stricter form: to find a way of studying that beats the unstudied model at the same cost when both
+are allowed to be brief and both are allowed to search.
+
+\bibliographystyle{plainnat}
+\bibliography{refs}
+
+\appendix
+\input{appendix}
+
+\end{document}

@@ -1,0 +1,804 @@
+\RequirePackage{fix-cm}
+\documentclass{article}
+\usepackage[T1]{fontenc}
+\usepackage{microtype,graphicx,booktabs}
+\usepackage[hyperfootnotes=false]{hyperref}
+\newcommand{\theHalgorithm}{\arabic{algorithm}}
+\usepackage{icml2027}
+\usepackage{amsmath,amssymb}
+\usepackage{tikz}
+\newcommand{\E}[1]{E_{#1}}
+\newcommand{\model}{Inkling~2~Mini}
+\makeatletter
+\newcommand{\rows}[1]{\@@input generated/tab_#1.tex }
+\makeatother
+\icmltitlerunning{Machine Studying for Coding Agents}
+
+\begin{document}
+\twocolumn[
+  \icmltitle{Machine Studying for Coding Agents}
+  \begin{icmlauthorlist}
+    \icmlauthor{Anonymous Authors}{anon}
+  \end{icmlauthorlist}
+  \icmlaffiliation{anon}{Anonymous Institution, Anonymous City, Anonymous Country}
+  \icmlcorrespondingauthor{Anonymous Author}{anon.email@domain.com}
+  \icmlkeywords{machine studying, coding agents, test-time compute, retrieval, self-distillation}
+  \vskip 0.3in
+]
+\printAffiliationsAndNotice{}
+
+\begin{abstract}
+We train a coding agent on practice problems it writes for itself.
+On 200 project questions that informed development, training cuts
+the cost of answering without tools by 90\% across four repositories.
+Expertise, a weighted average of scores over inference budgets,
+rises from 7.3 to 29.5. On 50 released StudyBench questions, it
+more than doubles despite lower mean scores at all three call limits.
+We run two exploratory comparisons on 100 further questions.
+Giving both agents cheaper ways to answer without tools cuts
+the expertise lead by 81\%. A shared source index cuts the
+five-call lead from 13.6 points to 0.1. In our planned test,
+adding notes and practice questions to the index raises the
+trained agent's five-call score by 10.1 points at 23\% higher cost.
+\end{abstract}
+
+\section{Introduction}
+
+A developer is debugging a shopping assistant. Asked to return
+one lamp, it looks up the order. In a fresh conversation about
+another lamp, it also checks the catalog. The developer wants a
+short program that reproduces the difference and explains why.
+
+Only the first lamp appears on the receipt. The assistant
+records the product IDs from the order before deciding
+which ones to look up. It already knows the first ID.
+
+What could a coding agent learn in advance? It could remember
+the rule and explain it without opening the repository. Or it
+could remember where to look and trace both operations in a
+few reads.
+
+\begin{figure}[t]
+\centering
+\input{figures/fig_opening.tex}
+\caption{On 50 StudyBench questions the adapter scores lower at
+each call limit and higher on expertise. Bars give paired 95\%
+intervals for the mean differences.}
+\label{fig:opening}
+\end{figure}
+
+\citet{li2026studying} call this preparation \emph{machine studying}.
+They measure \emph{expertise} by averaging scores over inference
+budgets. On the DSPy portion of StudyBench, writing a guide improved
+expertise. Fine-tuning reduced it.
+
+In \emph{Scaling Proactive Compute}, \citet{talaei2026proactive} let
+an agent study for 128k tokens and put the resulting trace in its
+prompt. With 64 tokens to reason before writing its answer, it matches
+the StudyBench score that otherwise takes about seven times as much
+reasoning. Can we train an agent to use what it studied without putting
+the study in every prompt?
+
+We train one low-rank adapter per repository on questions \model{}
+writes for itself. The agent learns to recall facts and where to
+find them, but often stops searching too soon. We let it choose the
+first files to inspect and teach it how the base model continues the search.
+
+If training mainly teaches the agent where to look, a search
+index might give the base agent the same advantage. We test a
+source index and a version that links practice questions to the
+code they cite.
+
+On the released questions the adapter scores lower at every call limit,
+yet its expertise rises from 10.9 to 25.8 (Figure~\ref{fig:opening}).
+The base agent spends more tokens answering from memory than it does
+with five calls. The adapter can afford to answer at much smaller budgets.
+Raising the minimum budget from 3,000 to 30,000 weighted tokens
+reverses the ranking.
+
+On 100 further questions, a shared source index cuts the adapter's
+five-call lead from 13.6 points to 0.1. To score 50, the adapter
+needs an estimated 45\% fewer weighted tokens with standard
+tools. With the index both agents average about 24,100 tokens
+across repositories.
+
+\section{Related Work}
+\label{sec:related}
+
+\paragraph{Studying before a task.}
+Before a request arrives, agents can reason about the context
+\citep{lin2025sleeptime} or prepare resources for later use
+\citep{samuel2026syllabus,singh2026librarian}. Recursa builds a guide and
+practices on tasks it generates \citep{zhu2026recursa}. A legal agent
+combines training, structured notes, and search \citep{engram2026law}.
+
+\paragraph{StudyBench.}
+On DSPy, a self-written guide raises the expertise of Qwen3.5-9B
+from 6.49 to 9.65 \citep{li2026studying}. \citet{weitekamp2026library}
+varied access to a runtime. StudyLoop uses practice questions to
+revise the guide and proposes training on them \citep{syed2026studyloop}.
+
+U-WIN updates all weights, devoting about 90\% of supervised
+tokens to notes and the rest to unfiltered solutions written with
+the notes in view \citep{uwin2026}. It reports gains on DSPy and
+OpenClaw without tools and with up to ten calls. We check solutions
+by execution and compare agents at matched inference costs.
+
+\paragraph{Repository search.}
+Locating code is central to resolving issues \citep{jimenez2024swebench}
+and answering questions about a repository \citep{cai2026sweqapro}.
+Prior work trains repository specialists \citep{peng2026swespot},
+teaches agents when to stop exploring \citep{choi2026jet}, and stores
+information to help locate code \citep{wang2026repomem}.
+On 30 StudyBench questions, \citet[][Table~12]{talaei2026proactive} find
+that dense retrieval using the question outscores a reusable study
+at matched prompt length (0.32 versus 0.08 with 64 tokens for reasoning).
+We measure how much training adds when both agents can search the
+same index.
+
+\section{Methodology}
+\label{sec:method}
+
+Given a repository $R$ and a base agent $\pi_0$, we train an agent
+$\pi_R$ to answer questions about $R$ under a tool budget. At zero
+calls it must answer \emph{closed book}. With tools it can read the
+source again, but must decide what to look up.
+
+We fit one low-rank adapter per repository \citep{hu2022lora}.
+In the supervised baseline of \citet{li2026studying}, a larger model
+writes the practice questions. We ask how far the agent can get by
+studying on its own, as proposed in the authors' essay \citep{li2026essay}.
+The base model writes the notes, problems, and solutions, demonstrates
+how to search, and grades practice attempts. We use a separate judge
+to evaluate the resulting agents.
+
+\subsection{Generating Practice Problems}
+
+A developer can describe a symptom without knowing the names of the
+functions involved. To connect the two vocabularies, we split selected
+Python and TypeScript files near definition boundaries. For each unit
+the model writes a summary and a list of facts, each tied to a symbol
+and a range of lines. It restates each fact as a situation a developer
+might encounter and as a question.
+
+We then group units linked by references across files. For each group
+the model generates practice problems \citep{wang2023selfinstruct}.
+It supplies a request, the source spans needed to answer it, and a list of
+claims a solution should establish. Some problems require evidence
+from three or more files.
+
+Given the evidence, the model writes a program and an explanation.
+We check that the program runs and exercises assertions. Where possible,
+we change the cited code and require the program to fail on a modified
+version. This helps detect tests that ignore the behavior at issue.
+Of 10,888 recorded attempts, 4,845 yield a program and explanation
+that pass our filters. We also use unsolved problems to teach the
+agent where to look (Appendix~\ref{app:study}).
+
+\begin{figure*}[t]
+\centering
+\input{figures/fig_method.tex}
+\caption{The model learns to generate the dark segments. In stage~2 the
+student chooses the opening reads. From continuations selected by answer
+grade, we construct separate examples for the teacher's later searches
+and the start of its reasoning. We omit its final answer.}
+\label{fig:method}
+\end{figure*}
+
+\subsection{Recalling Facts and Source Locations}
+
+Context distillation teaches a model to reproduce answers it can give with
+a document in view \citep{snell2022context,caccia2025knowledge}.
+Other methods generate an adapter directly from a document
+\citep{charakorn2026doc2lora}. Since our agent can reopen the repository,
+a useful memory can be as short as a file name.
+
+In the first stage, \emph{recitation} \citep{sun2023recitation}, we
+construct targets in the formats the agent will use at inference
+(Figure~\ref{fig:method}). A closed-book target identifies definitions
+and source ranges, recalls up to six facts from the notes, then gives the
+checked solution when available. With tools, the target begins by
+requesting the relevant code. Shorter examples pair situations with facts
+and facts with locations. Three epochs of training give the policy $\pi_1$.
+
+The first reads in these examples come from known evidence. At inference
+$\pi_1$ may open the wrong file or find only part of the answer. It has seen
+few examples of how to recover from either mistake. The base agent
+routinely searches across several turns, which suggests using it to teach
+$\pi_1$ how to proceed.
+
+\subsection{Self-Distillation After the First Reads}
+
+We collect demonstrations from states the student visits
+\citep{agarwal2024onpolicy}. On a new practice problem, $\pi_1$ chooses
+the first reads. We save the history $h$, including the returned code.
+We then ask both the student and a teacher ($\pi_0$ at higher reasoning
+effort) to continue from $h$.
+
+The teacher and student have the same number of calls left. We use
+disjoint practice problems for the five- and twenty-call budgets.
+
+We use $\pi_0$ as a judge \citep{yuan2024selfrewarding}. It grades
+the first 16,000 characters against the claims and evidence.
+We keep a complete teacher continuation if it earns at least half
+credit and at least the student's grade when available. Of 4,662
+openings, 4,584 permit a teacher attempt. We retain 3,575
+continuations, including 47 without a student grade.
+
+Only 302 retained teacher answers pass the practice rules and execution
+check. We omit the answers and train on the teacher's subsequent searches
+and, when it uses all its calls, the beginning of its reasoning
+(Appendix~\ref{app:study}).
+
+Both stages minimize the loss
+\begin{equation}
+ \mathcal L(\phi)=-\sum_{(x,M)\in\mathcal D}\sum_{t\in M}
+       \log \pi_{\theta_0,\phi}(x_t\mid x_{<t}),
+ \label{eq:loss}
+\end{equation}
+where $\theta_0$ is frozen, $\phi$ denotes the adapter, and $M$ selects
+assistant tokens in conversation $x$. We mask user messages and tool
+outputs throughout, and $h$ in the new continuations. We train for three
+more epochs, mixing in earlier examples of recall and opening reads.
+At inference $\pi_R$ works without the teacher or a copy of its notes.
+
+\section{Experimental Setup}
+\label{sec:setup}
+
+\subsection{Evaluation Questions}
+
+We use the coding tasks of StudyBench \citep{li2026studying} and two sets
+of questions in the same format. Each request comes with a reference answer,
+a list of weighted claims, and the source spans supporting them. A typical
+request asks for a runnable program and an explanation of how several
+components interact.
+
+\paragraph{Four repositories.}
+We prepared 50 questions each on Commerce, OpenBot, DSPy
+\citep{khattab2024dspy}, and OpenClaw. These repositories range from
+90,314 to 2.8 million lines of code. We developed the method primarily on
+162 separate Commerce and OpenBot questions, but also consulted the 200
+project questions. For example, paths in the evidence informed our choice of
+directories to study, and poor performance with twenty calls led us to train
+on longer trajectories. We treat the four-repository results as exploratory.
+Appendix~\ref{app:data} records this history.
+
+\begin{table*}[t]
+\caption{Answer quality, inference cost, and expertise. Score is mean rubric credit
+out of 100. Cost is in thousands of weighted tokens per answer. Tools only uses
+the five- and twenty-call policies. $\E{3}$ also includes closed book.
+Bold marks the highest mean score or expertise in each set. Brackets give 95\% intervals.}
+\label{tab:main}
+\centering\small
+\setlength{\tabcolsep}{3pt}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}l rr rr rr rr@{}}
+\toprule
+ & \multicolumn{2}{c}{Closed book} & \multicolumn{2}{c}{5 calls} &
+ \multicolumn{2}{c}{20 calls} & \multicolumn{2}{c}{Expertise} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}\cmidrule(l){8-9}
+System & Score & Cost & Score & Cost & Score & Cost & Tools only & $\E{3}$ [95\% CI] \\
+\midrule
+\rows{main}
+\bottomrule
+\end{tabular*}
+\end{table*}
+
+\paragraph{StudyBench.}
+After fixing the method, we evaluated the same agents on the 30 DSPy and
+20 OpenClaw questions released by \citet{li2026studying}. We used their
+requests, rubrics, and repository snapshots. This tests the agents on
+independently written questions about familiar code.
+
+\paragraph{Controls.}
+After fixing the agents and study material, we chose 50 unused
+questions each on Commerce and OpenBot. Each cites at least two
+files. An initial answer without repository access had to score
+at most 40. A later prompt encouraging guesses yielded scores
+above 40 on 54 questions (Appendix~\ref{app:controls}).
+Our planned comparison varies the index for a fixed adapter.
+Comparisons between agents with the same index are exploratory.
+We later reused these questions to assess a third training
+stage (Appendix~\ref{app:corrections}).
+
+\subsection{Agents and Grading}
+
+All three systems use \model{} \citep{tinker} in a ReAct loop
+\citep{yao2023react}. \textbf{Base} uses the original weights.
+\textbf{Cheatsheet} adds a guide of fewer than 2,000 words to every prompt,
+including closed-book prompts. The base agent writes it after 50 study calls,
+following \citet{li2026studying}. \textbf{Adapter} uses the rank-32 adapter
+from Section~\ref{sec:method} with the original prompt.
+
+We allow $k\in\{0,5,20\}$ calls to \texttt{grep}, \texttt{glob}, and
+\texttt{read\_file} in total. We count multiple calls in one turn separately.
+The base agent uses 19.9 calls on average when allowed twenty, so we
+omit StudyBench's additional condition with forced search. To fit
+the search history, we use a 65,536-token context at zero and five calls
+and a one-million-token context at twenty (Appendix~\ref{app:harness}).
+
+We sample three answers per question and condition. GPT-6.1~Terra grades each
+claim for zero, half, or full credit under StudyBench's lenient rubric.
+Weights sum to 100. We hide agent names and search histories from the
+judge. Empty answers score zero. Programs can earn credit without
+running, so we test execution separately.
+
+\subsection{Inference Cost and Expertise}
+\label{sec:metric}
+
+A tool call can return a few file names or thousands of characters of
+code. On the four repositories at twenty calls, the base model generates
+28,184 tokens per answer and processes 333,629 input tokens across turns.
+We measure inference cost in weighted tokens,
+\begin{equation}
+ c=\sum_t (o_t+i_t/6),
+ \label{eq:cost}
+\end{equation}
+where $o_t$ counts generated tokens including hidden reasoning and $i_t$
+counts input tokens including repeated and cached text. The input weight
+lies between the cached and uncached price ratios for this model
+\citep{tinker}. We vary it down to zero to recover the output-only
+accounting in StudyBench. We report preparation costs separately.
+
+To compute expertise, consider a user who picks a policy for a repository
+subject to a budget on its mean cost. Each call limit gives one policy.
+Sort the $m$ policies by mean cost $c_j$ and denote their mean scores by
+$s_j$. At budgets from $c_j$ up to $c_{j+1}$, the best affordable score
+is $b_j=\max_{i\leq j}s_i$. Below the cheapest policy it is zero.
+
+Following \citet{li2026studying}, we average this step function over
+budgets. The probability of a budget at least $c$ is
+$w(c)=\min(1,3000/c)$, so half the weight falls below 6,000 tokens.
+Expertise is
+\begin{equation}
+ E=\sum_{j=1}^m b_j\big[w(c_j)-w(c_{j+1})\big],
+ \label{eq:expertise}
+\end{equation}
+with $w(c_{m+1})=0$. We write $\E{3}$ for the three standard policies
+and $\E{2}$ for closed book and five calls. This calculation chooses
+among mean outcomes. It never selects answers by their grades.
+
+\begin{figure*}[t]
+\centering
+\input{figures/fig_overview.tex}
+\caption{Answer quality and cost on the four repositories. Left, lines connect
+policies that improve the score over all cheaper policies of the same system.
+Right, solid bars give expertise with tools. The extension shows the gain from
+including the closed-book option. We pool costs and scores across questions and
+compute expertise separately in each repository before averaging.}
+\label{fig:overview}
+\end{figure*}
+
+\paragraph{Aggregation and uncertainty.}
+We average trials within each question and weight questions equally for
+scores and costs. We compute expertise within repositories and weight
+repositories equally. Thus DSPy accounts for 60\% of the released questions and
+50\% of the expertise estimate. For paired 95\% percentile intervals we resample questions
+within each repository, keeping all systems, policies, and trials together
+and recomputing the statistic. We use 4,000 draws for the first two sets
+and 10,000 for the controls. All differences use unrounded means.
+
+\section{Results}
+\label{sec:results}
+
+\subsection{Answer Quality and Expertise}
+
+The adapter outperforms both baselines in expertise on all four repositories.
+It earns 29.5 points on average, compared with 7.3 for the base model and
+5.2 for the cheatsheet (Table~\ref{tab:main}). The paired gain over the base
+model is 22.2 points $[20.0,24.7]$. On the released StudyBench questions
+the gain is 14.9 $[11.8,17.2]$, despite lower mean scores at each call
+limit. Only at twenty calls does the interval for the StudyBench score
+difference exclude zero (Figure~\ref{fig:opening}).
+
+The cost of a closed-book answer explains this result
+(Figure~\ref{fig:overview}). On the four repositories the base agent
+earns 33.8 points for 36,100 weighted tokens without tools. Given
+five calls, it spends 23,800 and earns 46.9. At any budget that covers
+a closed-book answer, the five-call policy is both cheaper and more
+accurate. The same holds for the cheatsheet.
+
+The adapter earns 30.7 points closed book for about 3,500 tokens. It gives
+up 3.1 rubric points relative to the base model, but it can answer at
+budgets where neither baseline earns any credit. On Commerce, for
+example, the cheapest base policy costs 28,447 tokens. Nearly 90\% of
+the weight in Equation~\ref{eq:expertise} falls below that cost. The
+adapter starts earning credit at 3,592 tokens (Appendix~\ref{app:metric}).
+
+Removing the closed-book option reverses the ranking. On the four
+repositories, expertise falls to 6.0 for the adapter and stays at 7.3
+for the base agent. On StudyBench the corresponding values are 7.5 and
+10.9. Only on the controls does the adapter retain a small advantage,
+1.1 points $[0.6,1.7]$.
+
+\begin{figure*}[t]
+\centering
+\input{figures/fig_effects.tex}
+\caption{Effect of training on mean rubric credit by repository. Points show
+the adapter minus the base model. Bars give paired 95\% intervals.
+The pooled row combines the four project repositories. The StudyBench row uses the released questions
+on DSPy and OpenClaw.}
+\label{fig:effects}
+\end{figure*}
+
+\subsection{Performance with Search}
+
+With five calls the adapter gains 3.6 points $[0.7,6.4]$ over the base
+model on the four repositories and uses 26\% more weighted tokens.
+The gains come from the two repositories we used most for development
+(Figure~\ref{fig:effects}). The adapter gains 8.2 points on Commerce
+and 17.5 on OpenBot. It loses 1.3 on DSPy and 10.1 on OpenClaw.
+The cheatsheet scores highest at five calls on both the four repositories
+and StudyBench. It also costs the most.
+
+From five to twenty calls the base agent gains 33.2 points and the
+adapter gains 21.4. At twenty calls the adapter trails by 8.2 points
+$[5.9,10.5]$ on the four repositories and 7.1 $[1.3,12.9]$ on StudyBench.
+On the four repositories, the guide costs another 19,300 weighted
+tokens per answer and changes the score by $-0.6$ points $[-2.2,1.1]$.
+
+\begin{table*}[t]
+\caption{Training stages on the 200 project questions. The last two runs differ
+in teacher call limits and training compute. Costs are in thousands of
+weighted tokens. Dashes indicate unevaluated policies.}
+\label{tab:stages}
+\centering\small
+\setlength{\tabcolsep}{3pt}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}l rr rr rr rr@{}}
+\toprule
+ & \multicolumn{2}{c}{Closed book} & \multicolumn{2}{c}{5 calls} &
+ \multicolumn{2}{c}{20 calls} & \multicolumn{2}{c}{Expertise} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}\cmidrule(l){8-9}
+Training & Score & Cost & Score & Cost & Score & Cost & $\E{2}$ & $\E{3}$ \\
+\midrule
+\rows{ladder}
+\bottomrule
+\end{tabular*}
+\end{table*}
+
+\subsection{Contributions of the Training Stages}
+
+The adapter already answers cheaply before distillation. Even an early
+variant without explicit recitation uses only 2,700 weighted tokens
+closed book (Table~\ref{tab:stages}). Recitation increases the score
+from 22.3 to 27.5, but the training data also change in this comparison
+(Appendix~\ref{app:alternatives}).
+
+After recitation the agent uses just 3.66 calls when allowed five and
+scores 37.6. Distillation with five-call trajectories increases the
+mean to 4.96 calls and the score to 49.4. The mean cost rises
+from 4,300 to 29,100 weighted tokens. Selecting a model on
+$\E{2}$ alone would favor the earlier agent that stops short.
+
+The run with twenty-call demonstrations scores 4.8 points higher
+$[2.5,7.2]$ at twenty calls. It also uses 57\% more training tokens
+and 62\% more steps in stage~2, so we cannot isolate the effect of
+longer demonstrations. The change in $\E{3}$ is $-0.6$ $[-3.2,2.1]$
+(Appendix~\ref{app:training}).
+
+\section{Analysis}
+\label{sec:analysis}
+
+Can the base agent match the adapter if it answers more briefly or
+finds the right code sooner? We vary the decoding policy and the
+search tool on the 100 controls.
+
+\subsection{The Cost of Answering Without Tools}
+
+We add four closed-book options to each agent's original policies.
+First we ask for a brief answer. Next we also cap the cost at 3,000
+weighted tokens, including hidden reasoning. Since a model can spend
+that allowance thinking, a third option starts generation in the visible
+answer channel \citep{ma2025nothinking}. An exploratory fourth option
+asks for predictions, labeled as guesses when uncertain.
+
+\begin{table}[t]
+\caption{Expertise on the controls as we add closed-book options to
+all systems. The last column gives the adapter's lead over the base agent with
+a paired 95\% interval.}
+\label{tab:cheap}
+\centering\small
+\setlength{\tabcolsep}{1.5pt}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}l rrr r@{}}
+\toprule
+Options & Base & Cheatsheet & Adapter & Difference \\
+\midrule
+\rows{cheap}
+\bottomrule
+\end{tabular*}
+\end{table}
+
+A brevity instruction cuts the base model's mean cost from 27,485 to
+6,708 weighted tokens and more than doubles its expertise
+(Table~\ref{tab:cheap}). Under the hard cap it produces no visible
+answer in 169 of 300 trials. Starting in the answer channel eliminates
+these empty responses. The first three options reduce the advantage
+from 20.5 to 6.9 points. With all four it falls to 3.8, a reduction
+of 81\% $[72\%,88\%]$.
+
+The base agent trades accuracy for cost. It earns 20.4 points
+for 2,111 tokens with predictions, down from 27.4 under the
+original prompt (Appendix~\ref{app:short}).
+
+\subsection{Giving Both Agents the Same Search Index}
+\label{sec:search}
+
+With five calls the adapter scores 51.5 on the controls and the base
+agent scores 37.9. Does the adapter find the right code sooner?
+We count a reference span as seen if tools return at least half
+its lines. On the first call the adapter sees 11.3\% of spans per
+question and the base agent sees none. By five calls the means
+are 45.7\% and 15.6\% (Table~\ref{tab:index}).
+
+\begin{table*}[t]
+\caption{Search on 100 controls. First and Final give the percentage of
+reference spans seen after one call and by the end of search. Both indexes
+supply a common first result at the cost of one call. Costs are in thousands
+of weighted tokens. The last column gives the paired score difference.}
+\label{tab:index}
+\centering\small
+\setlength{\tabcolsep}{2.5pt}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}rl rrrr rrrr r@{}}
+\toprule
+ & & \multicolumn{4}{c}{Base} & \multicolumn{4}{c}{Adapter} & \\
+\cmidrule(lr){3-6}\cmidrule(lr){7-10}
+Calls & Search & Score & Cost & First & Final & Score & Cost & First & Final & Adapter $-$ Base [95\% CI] \\
+\midrule
+\rows{index}
+\bottomrule
+\end{tabular*}
+\end{table*}
+
+We give both agents a search tool, use the request as the first
+query, and charge one call. Either agent can search again.
+The \emph{source index} ranks 15-line windows with BM25
+\citep{robertson2009bm25} using the code and file paths. The
+\emph{expanded index} also matches against notes and practice questions
+linked to those lines. This form of query prediction
+\citep{nogueira2019doc2query,huang2024excs} lets the base agent use the study
+material without changing its weights.
+
+\begin{figure*}[t]
+\centering
+\input{figures/fig_budget.tex}
+\caption{Score difference (adapter minus base) at a common mean allowance on
+100 control questions. Spending may fall below the allowance. All panels
+use the same five closed-book options. Bars give paired 95\% intervals.}
+\label{fig:budget}
+\end{figure*}
+
+\paragraph{A common starting point.}
+The source index shows both agents 3.1\% of spans on the
+first call, fewer than the adapter finds on its own. By five calls the
+coverage gap narrows from 30.1 to 2.2 percentage points.
+Scores change by $+12.1$ points $[9.0,15.3]$ for the base agent
+and $-1.4$ $[-4.8,2.0]$ for the adapter. Both round to 50.1.
+The lead falls by 13.5 points $[9.3,17.6]$ to $0.1$ $[-2.6,2.8]$.
+We cannot separate the effect of changing the first action
+from that of later access to the index.
+
+\paragraph{Indexing the study material.}
+Our planned test holds the adapter fixed. Index expansion
+raises its five-call score by 10.14 points $[6.85,13.50]$ at
+23\% higher cost. The gains are 8.75 points on Commerce and
+11.52 on OpenBot. The base agent gains 13.41 points
+$[9.93,17.01]$ and scores 63.5, now 3.2 points $[0.7,5.9]$
+ahead of the adapter.
+
+All seven configurations score lower than in development. The
+adapter with expanded search scores 60.27, down from 77.81
+and below our target of 72.81 (Appendix~\ref{app:plan}).
+
+Which annotations help? Replaying the first query with notes
+raises coverage to 13.9\%. Practice questions alone give 35.5\%,
+close to the 36.1\% with both ($-0.6$ percentage points $[-1.6,0.2]$).
+Shuffling study text across locations reduces coverage to 1.1\%.
+On the 162 development questions, adding practice questions alone
+also raises the base agent's score from 70.5 to 76.7
+(Appendix~\ref{app:index}).
+
+\subsection{Comparisons at a Common Budget or Score}
+\label{sec:mean}
+
+With all five closed-book options and both tool budgets, the
+adapter's expertise lead is 3.80 points with standard tools,
+2.58 with the source index and 2.06 with the expanded index
+(Appendix~\ref{app:policies}).
+
+At a fixed mean budget, each agent can save on some requests to
+search longer on others. We fit a distribution over the seven
+policies for each agent, repository, and search tool without
+seeing the request (Appendix~\ref{app:budget}).
+
+With standard tools and a mean budget of 20,000 tokens, the adapter
+leads by 10.13 points $[7.14,13.18]$. Most of the gain comes from OpenBot ($+17.7$ points,
+compared with $+2.6$ on Commerce). The difference falls to $+0.45$
+$[-2.12,3.35]$ with the source index and $-2.05$ $[-4.72,0.84]$ with the
+expanded index (Figure~\ref{fig:budget}). Fitting probabilities on
+other topics gives similar differences of $+10.03$, $+0.38$, and $-2.29$.
+At 80,000 tokens all three estimates favor the base agent.
+
+To average 50 points per repository with standard tools, the
+adapter needs an estimated 21,681 weighted tokens per answer
+and the base agent 39,555 (Appendix~\ref{app:target}). The fitted
+mixtures allocate twenty calls to 1\% and 32\% of requests,
+respectively. Estimated savings fall from 45.2\% $[32.9\%,51.7\%]$
+to $-0.4\%$ $[-18.7\%,15.6\%]$ with the source index.
+
+The comparison also depends on the target. At 60 points the adapter
+saves 23.0\% $[13.1\%,34.3\%]$ with standard tools. With the expanded
+index it costs 29.7\% more $[3.9\%,47.8\%]$. That estimate is
+sensitive to the policies available. Adding two five-call options
+with a 20,000-token ceiling per answer reduces the estimated premium
+to 4.3\% $[-27.4\%,31.8\%]$ (Appendix~\ref{app:policies}).
+
+\subsection{From Retrieved Code to a Working Program}
+\label{sec:evidence}
+
+With five calls on the lamp question, the base agent sees 5.9\%
+of the cited spans and scores 17.3 on average. The adapter sees 37.3\%
+and scores 45.5. With expanded search, coverage is similar
+(41.2\% and 39.2\%), yet the base agent scores 61.8 and the adapter 31.8.
+Two of the three adapter answers name the right field,
+\texttt{seen\_products}, but assume the catalog decision uses its
+value at the start of the turn. One says the receipt can affect
+only the \emph{next} turn.
+
+How often do the agents see the same code? At twenty calls
+with standard tools, coverage is about 84\% for both agents.
+For 348 of the 790 claims on the controls, both see \emph{every}
+cited line in all three trials. On these claims the adapter earns
+81.0\% of the available credit and the base agent 84.9\%, a
+difference of $-3.9$ percentage points $[-6.4,-1.3]$. The subset
+depends on both searches, which can still return different
+surrounding code (Appendix~\ref{app:claims}).
+
+At twenty calls with standard tools the adapter passes an
+offline execution check more often. Of 300 responses per agent,
+57 pass for the adapter and 20 for the base agent. More adapter
+programs clear the import and static checks (141 versus 44).
+Among those that run, 40\% and 45\% pass, respectively.
+Across 5,100 responses, 152 earn full rubric credit. Of these, 33
+pass the check and 105 never reach execution
+(Appendix~\ref{app:execution}).
+
+\section{Discussion}
+\label{sec:discussion}
+
+\paragraph{Recall and program behavior.}
+Across 99 controls the adapter recalls 45.7\% of the distinctive
+identifiers absent from the request, compared with 8.1\% for
+the base agent, which scores higher closed book (Appendix~\ref{app:execution}).
+On the lamp question the adapter recalls the field name but
+gets the order of operations wrong.
+
+\paragraph{Training on corrections.}
+Adding 134 corrected practice answers to training also taught
+the agent when to stop reasoning. On 162 development questions
+at twenty calls, the median visible answer grew by 47\%,
+median final-turn reasoning length fell by 70\%, and the score
+fell by 9.8 points (Appendix~\ref{app:alternatives}).
+
+In a separate experiment at 62 sites where the agent erred,
+showing two correct outputs instead of one raised accuracy
+on new pairs by 10.2 percentage points. The gain over two examples chosen in advance was uncertain
+($+4.9$ $[-0.8,10.0]$). On the 100 controls, both ways of
+choosing pairs for further training lowered closed-book scores
+by about 5.3 points (Appendix~\ref{app:corrections}).
+
+\paragraph{Limits of retrieval.}
+At twenty calls, gains from expansion shrink to 1.4 points
+$[-1.0,3.6]$ for the adapter and 1.3 $[-0.5,3.0]$ for the base
+agent. Expansion can also hide code. When we withhold a
+group of files' annotations, none of their cited spans appears
+in the first five pages (Appendix~\ref{app:index}).
+
+\paragraph{The cost of a guide.}
+A guide raised expertise on DSPy for \citet{li2026studying}.
+Ours earns the highest mean StudyBench scores. At five calls
+it adds 28,010 input and 6,094 generated tokens per answer.
+Even with free input, expertise falls from 18.6 to 12.7. The
+studies differ in model, grader, and search budget.
+
+\paragraph{Inference budgets.}
+Efficiency depends on which budgets matter
+\citep{kapoor2025agents,snell2025scaling}. StudyBench assigns half its
+weight below 6,000 tokens, less than either baseline spends
+on average. Weighting each doubling equally from 3,000 to
+192,000 tokens \citep{talaei2026proactive} cuts the adapter's
+lead from 22.2 to 12.9 points on the four repositories and from
+14.9 to 3.4 $[-0.2,6.3]$ on StudyBench. Raising the original
+minimum to 30,000 gives differences of $-1.8$ $[-3.9,0.7]$
+and $-5.4$ $[-10.3,-1.0]$ (Appendix~\ref{app:metric}).
+
+\paragraph{Study costs.}
+Training processed 740 million tokens.
+At a target score of 50 with standard tools, savings would
+offset recorded study costs after about 12,700 Commerce or
+10,600 OpenBot requests, assuming fixed code and uncached
+prices (Appendix~\ref{app:preparation}).
+
+\paragraph{Limitations.}
+Our model may have seen public questions or code during
+pretraining. We tested shared search and cheaper decoding only
+on the two development repositories. The index uses more
+questions than training does. Twenty calls allow a longer
+context. Intervals condition on fixed checkpoints and one
+judge. We lack human grades.
+
+\section{Future Work}
+\label{sec:future}
+
+We spent much of this project trying to improve accuracy.
+Our five-call gains over the base agent on Commerce and
+OpenBot did not extend to twenty calls or to StudyBench.
+
+We are excited to explore reinforcement learning on problems
+the agent writes for itself \citep{li2026essay}. Our short runs
+cut costs more reliably than they raised scores
+(Appendix~\ref{app:self-assessment}). A better answer could
+simply reflect a better search.
+
+We would sample solutions from the same search history and
+score each by the fraction of hidden tests it passes. The agent
+could write the tests during study. For example, a test could
+check which lamp triggers a catalog lookup by recording the
+shopping assistant's calls.
+
+Should an agent spend extra study time on new problems or
+past mistakes? We would vary study time
+\citep{li2026studying,talaei2026proactive} at fixed inference cost.
+After a library update, we could track how quickly each
+strategy corrects stale answers and how often it introduces
+errors on unchanged code.
+
+\section{Conclusion}
+
+On StudyBench the adapter more than doubled its expertise
+by answering cheaply without tools, even as its mean scores
+fell. On the controls, training cut the estimated cost of
+averaging 50 points by 45\% with standard tools. With a shared
+source index we could not establish a saving. To measure the
+value of training, give both agents inexpensive closed-book
+options and access to the same study material.
+
+\clearpage
+\section*{Impact Statement}
+
+Studying a repository could reduce the cost of repeated requests for help
+with unfamiliar code. A short, confident answer can also misstate how the
+code behaves. In our experiments even programs that ran successfully could
+receive little rubric credit. Developers should review generated programs
+and test them in an isolated environment before relying on them. Notes,
+indexes, and trained adapters may preserve source material. Their use and
+distribution should respect the permissions and licenses of the original
+repositories, particularly when access to a repository changes.
+
+\section*{AI Disclosure Statement}
+
+We used generative AI to develop hypotheses, design experiments, implement
+and debug the study and evaluation procedures, generate synthetic data,
+organize measurements, and interpret results. AI assistants helped review
+the literature, design the statistical analyses, write analysis code,
+produce figures and tables, and draft and revise the paper.
+
+Language models also served as the study agents and generated practice
+questions, demonstrations, and grades. Separate models helped prepare
+evaluation questions and graded answers. We describe these roles in
+Sections~\ref{sec:method} and~\ref{sec:setup} and
+Appendices~\ref{app:data} and~\ref{app:controls}.
+
+Checks included running proposed solutions against the original and
+mutated code, validating reference spans, repeating a subset of grades,
+and checking numerical results against recorded trials and earlier
+summaries. The numerical supplement includes independent calculations
+of the main estimates and tests of the analysis code. Repeating a model
+grade measures consistency with that judge. Agreement with people remains
+unmeasured.
+
+\bibliographystyle{icml2027}
+\bibliography{refs}
+\clearpage
+\appendix
+\onecolumn
+\input{appendix}
+\end{document}

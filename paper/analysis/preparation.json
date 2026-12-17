@@ -1,0 +1,30 @@
+{
+  "commerce": {
+    "input": 170844876,
+    "output": 65124046,
+    "training": 119418417,
+    "guide_input": 1598093,
+    "guide_output": 21622
+  },
+  "openbot": {
+    "input": 194234708,
+    "output": 67398787,
+    "training": 205650594,
+    "guide_input": 1271259,
+    "guide_output": 8558
+  },
+  "dspy": {
+    "input": 119396862,
+    "output": 45558192,
+    "training": 105421044,
+    "guide_input": 1924702,
+    "guide_output": 12617
+  },
+  "openclaw": {
+    "input": 211838599,
+    "output": 100347403,
+    "training": 309662808,
+    "guide_input": 2073243,
+    "guide_output": 38296
+  }
+}
